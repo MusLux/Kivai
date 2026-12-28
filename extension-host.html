@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kivai 工具</title>
+    <script>
+      // 和主窗口同一套：没存过就跟随系统，首帧之前定下来。
+      (() => {
+        let mode = null;
+        try {
+          mode = localStorage.getItem("kivai.theme");
+        } catch {
+          // 读不到就按跟随系统处理。
+        }
+        const dark =
+          mode === "dark" ||
+          (mode !== "light" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/extension-host.ts"></script>
+  </body>
+</html>

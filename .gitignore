@@ -1,0 +1,55 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Python（扩展里的辅助脚本，不参与构建）
+**/__pycache__/
+**/*.pyc
+
+# Editor directories and files
+.vscode/
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Release 附件暂存目录（安装包与扩展包 zip，不提交）
+release-assets/
+
+# 临时 XML
+.tmp-*.xml
+
+# 图标预览输出目录，不参与构建
+icon-preview/
+
+# 独立外部扩展包只作为 GitHub Release 附件发布，不进入源码仓库；
+# 本地保留目录以便重新打包和跑模型相关测试。其中的个人克隆音色不入库。
+ocr-pack/
+voice-pack/
+tts-pack/
+tts-pack/kivai_tts_moss_nano/voices/
+
+# 临时截图
+.shot-*.png
+
+# 本地临时归档目录（不进仓库、不打进安装包）
+.archive/
+.notes/
+
+# 本机出包/清缓存脚本，只本地使用，不入库
+出包.bat
+清缓存.bat
+

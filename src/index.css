@@ -1,0 +1,926 @@
+@import "tailwindcss";
+
+/* 三个扩展包只是随仓库提供的外部模型目录，不是界面源码；
+   默认扫描会把上 GB 的模型/词典文件当文本读，拖慢出包，这里排除。 */
+@source not "../ocr-pack";
+@source not "../tts-pack";
+@source not "../voice-pack";
+
+/* Tailwind v4 默认的 dark 变体跟系统偏好走，这里改成 class 驱动，
+   好让界面上的「浅色/深色」开关能手动控制。 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── 主题变量 ────────────────────────────────────────────────
+   取值放在 :root / .dark 上，再经 @theme inline 映射成 Tailwind 的
+   颜色工具类（bg-canvas、text-muted …）。用 inline 是必须的：
+   不加 inline 的话 Tailwind 会把 var() 求值一次固化成静态色，
+   切换主题时就换不过来了。 */
+:root {
+  /* 底色系的颜色拆成「通道 + 成品」两段：`*-rgb` 只存通道，`--c-*` 默认是
+     实色。CSS 变量没法引用自己的旧值去加 alpha，而换外观（扩展主题）时要
+     把同一批颜色各自调成半透明（见下面 appearance 段），所以得留一份纯通道
+     的原始值。文字色（ink/muted/accent）不参与，始终实色。 */
+  --c-canvas-rgb: 255 255 255;
+  /* 侧栏/面板底色（用户 2026-11-12 指定 #FAFAFA）。和对话区（255）的区分
+     足够看出来，又不会显得脏。 */
+  --c-panel-rgb: 250 250 250;
+  /* 外框色：标题栏和左侧常驻工具栏共用（用户 2026-11-12 指定 #F0F0F0）。
+     侧栏/面板比它浅一档，两块要分得出来。工具类见 `bg-chrome`。 */
+  --c-chrome-rgb: 240 240 240;
+  --c-line-rgb: 227 230 236;
+  --c-accent-soft-rgb: 224 242 254;
+  --c-code-rgb: 244 245 247;
+  --c-tool-rgb: 249 250 251;
+  --c-hover-rgb: 238 241 245;
+  --c-selected-rgb: 221 227 234;
+  --c-canvas: rgb(var(--c-canvas-rgb));
+  --c-panel: rgb(var(--c-panel-rgb));
+  --c-chrome: rgb(var(--c-chrome-rgb));
+  --c-line: rgb(var(--c-line-rgb));
+  --c-ink: #1b1f27;
+  --c-muted: #6b7280;
+  /* 强调色跟着应用图标走：青蓝，而不是和 logo 打架的靛紫。
+     #0e7490 在白底和 accent-soft 上都够对比度，可以直接当文字色。 */
+  --c-accent: #0e7490;
+  --c-accent-soft: rgb(var(--c-accent-soft-rgb));
+  --c-danger: #dc2626;
+  --c-code: rgb(var(--c-code-rgb));
+  --c-tool: rgb(var(--c-tool-rgb));
+  /* 悬停和选中的底色（用户 2026-10-29）：两种状态都只靠底色区分，
+     文字颜色不动。悬停比环境色深一点点，选中再深一档——
+     浅色下是灰蓝，深色下悬停略提亮、选中压得比面板更暗。 */
+  --c-hover: rgb(var(--c-hover-rgb));
+  --c-selected: rgb(var(--c-selected-rgb));
+  /* 右侧会话导航轨未选中横杠的颜色：默认跟 `line` 走；浅色 + 有背景图时
+     换成 line 的实色（见外观段），其它情况（含深色）保持原样。 */
+  --kivai-outline-line: var(--c-line);
+  /* 正文用 UI 字体：中文在等宽字体里会回落到雅黑，和西文、数字的字距对不齐。
+     等宽只留给代码、路径和状态栏数字（见 `--font-mono`）。 */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI",
+    "Microsoft YaHei", system-ui, sans-serif;
+  color-scheme: light;
+}
+
+.dark {
+  /* 深色改用中性灰（用户 2026-10-29）。三层依次是 AI 交互区 #141414（20）、
+     侧栏/面板 #1E1E1E（30）、标题栏/工具栏这一圈外框 #232323（35）——
+     侧栏要夹在中间，且和两头都拉开（2026-11-25 用户定 20/30/35）。
+     其余颜色跟着中性化——原来偏蓝的边框、次级字都换成灰，强调色保留青蓝。 */
+  --c-canvas-rgb: 20 20 20;
+  --c-panel-rgb: 30 30 30;
+  --c-chrome-rgb: 35 35 35;
+  --c-line-rgb: 44 44 44;
+  --c-accent-soft-rgb: 14 42 54;
+  --c-code-rgb: 15 15 15;
+  --c-tool-rgb: 24 24 24;
+  /* 悬停必须比面板（30）再亮一档，否则深色下悬停行看不出来。 */
+  --c-hover-rgb: 42 42 42;
+  --c-selected-rgb: 11 11 11;
+  --c-canvas: rgb(var(--c-canvas-rgb));
+  --c-panel: rgb(var(--c-panel-rgb));
+  --c-chrome: rgb(var(--c-chrome-rgb));
+  --c-line: rgb(var(--c-line-rgb));
+  --c-ink: #e8e8e8;
+  --c-muted: #9c9c9c;
+  --c-accent: #38bdf8;
+  --c-accent-soft: rgb(var(--c-accent-soft-rgb));
+  --c-danger: #f87171;
+  /* 代码块比画布再暗一档，工具轨迹比画布稍亮，和浅色下的层次关系一致 */
+  --c-code: rgb(var(--c-code-rgb));
+  --c-tool: rgb(var(--c-tool-rgb));
+  /* 悬停提亮、选中压暗（选中要比所在底色更深），文字颜色都不变 */
+  --c-hover: rgb(var(--c-hover-rgb));
+  --c-selected: rgb(var(--c-selected-rgb));
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-panel: var(--c-panel);
+  --color-chrome: var(--c-chrome);
+  --color-line: var(--c-line);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-accent: var(--c-accent);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-danger: var(--c-danger);
+  --color-code: var(--c-code);
+  --color-tool: var(--c-tool);
+  --color-hover: var(--c-hover);
+  --color-selected: var(--c-selected);
+
+  /* 终端观感的字体栈。Cascadia Code 随 Windows Terminal / VS 一起装，本机确认有；
+     CJK 没有等宽字形，靠后面的 Consolas / 系统字体回落，中文照样能看。 */
+  --font-mono: "Cascadia Code", "Cascadia Mono", ui-monospace, Consolas,
+    "Microsoft YaHei Mono", "Microsoft YaHei", monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* html 也要铺底色。只给 body 铺的话，窗口拉伸时 WebView2 还没重绘到的那圈
+   会先露出窗口底色（黑），看起来像一道残影（用户 2026-11-04）。 */
+html {
+  background: var(--c-canvas);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  background: var(--c-canvas);
+  color: var(--c-ink);
+  /* 桌面应用不该像网页那样能选中整个界面 */
+  user-select: none;
+}
+
+/* ── 扩展工具外观（默认关闭）──────────────────────────────
+   这一层是给「改界面主题」的扩展工具留的口子，不是 Kivai 自己的皮肤。
+   只有主窗口和小对话浮窗在 `appearance_get` 返回 active 时才把
+   `data-kivai-appearance="on"` 和下面这些变量写到 <html> 上；没有这一层时
+   每一条规则都不命中，界面和功能与没有这项能力时完全一样。
+
+   铺法：背景图和遮罩画在 `#kivai-backdrop`（z-index:-1，盖在 html/body 底色
+   之上、所有内容之下），每个一级区域按 `data-surface` 角色只铺**一层**半透明
+   底色——容器全部透明，避免两层 alpha 叠起来把图闷死。对话框/菜单 `raised`
+   保持近乎不透明，保证可读；嵌在画布或面板**里面**的小面（用户气泡、输入框）
+   不用一级区域的浓度，单独走 `tint` / `glass`，否则两层 alpha 叠起来跟不透明
+   没区别。 */
+:root {
+  --kivai-bg-image: none;
+  --kivai-bg-size: cover;
+  --kivai-bg-repeat: no-repeat;
+  --kivai-bg-opacity: 0.85;
+  --kivai-scrim: 0.35;
+  /* 遮罩在浅色下用白、深色下用黑：都是为了把背景图压到文字能看清的对比度。 */
+  --kivai-scrim-tint: #ffffff;
+  --kivai-surface-alpha: 0.82;
+}
+.dark {
+  --kivai-scrim-tint: #000000;
+}
+
+#kivai-backdrop {
+  display: none;
+}
+/* 让背景层（z-index:-1）留在应用壳自己的叠层里：否则它会排到 body 底色
+   后面，html/body 又是实色的，图就看不见了。只在应用了外观时开，
+   没应用时叠层关系保持原样。 */
+html[data-kivai-appearance="on"] .app-shell {
+  isolation: isolate;
+}
+/* 只有真的带背景图时才铺这层：只改字体/透明度的主题不该凭空多一层遮罩。 */
+html[data-kivai-appearance="on"][data-kivai-appearance-image="on"]
+  #kivai-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+/* 图单独一层，`--kivai-bg-opacity` 只作用于它；遮罩不跟着变淡。 */
+html[data-kivai-appearance="on"][data-kivai-appearance-image="on"]
+  #kivai-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--kivai-bg-image);
+  background-size: var(--kivai-bg-size);
+  background-repeat: var(--kivai-bg-repeat);
+  background-position: center;
+  opacity: var(--kivai-bg-opacity);
+}
+html[data-kivai-appearance="on"][data-kivai-appearance-image="on"]
+  #kivai-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(
+    in srgb,
+    var(--kivai-scrim-tint) calc(var(--kivai-scrim) * 100%),
+    transparent
+  );
+}
+
+/* 容器层：透明，让下面那个真正带底色的区域直接铺在背景上。 */
+html[data-kivai-appearance="on"] [data-surface="none"] {
+  background-color: transparent;
+}
+/* 底色系的颜色整体调淡。标题栏/侧栏里的分隔条、悬停和选中的底色、新会话
+   按钮、行内代码、表格头……这些不经过 `data-surface` 的小面如果还是实色，
+   贴在背景图上就像一块块补丁（用户 2026-11-06）。它们本来就叠在已经半透明
+   的一级区域上面，再用 surface-alpha 那一档会两层相加、反而更实，所以这里
+   用一个和 surface-alpha 无关的固定档位。
+   只在**真有背景图**时调淡：只换字体的主题背后还是实色界面，保持原来的
+   对比度更稳。
+   html/body 自己的底色必须保持实色：它下面就是窗口底色，透出去会串色。 */
+html[data-kivai-appearance="on"][data-kivai-appearance-image="on"] {
+  --c-canvas: rgb(var(--c-canvas-rgb) / 0.5);
+  --c-panel: rgb(var(--c-panel-rgb) / 0.5);
+  --c-chrome: rgb(var(--c-chrome-rgb) / 0.5);
+  --c-line: rgb(var(--c-line-rgb) / 0.55);
+  --c-accent-soft: rgb(var(--c-accent-soft-rgb) / 0.5);
+  --c-code: rgb(var(--c-code-rgb) / 0.55);
+  --c-tool: rgb(var(--c-tool-rgb) / 0.45);
+  --c-hover: rgb(var(--c-hover-rgb) / 0.5);
+  --c-selected: rgb(var(--c-selected-rgb) / 0.55);
+}
+/* 浅色 + 有背景图：未选中的会话导航横杠用 `line` 的实色。上面那批 token
+   被调成半透明后，2px 的细线贴在照片上几乎看不见（用户 2026-12-11）；换成
+   实色后和浅色、无背景图时的对比度基本一致，不是刻意调深。深色下那一档
+   本来就看得清，保持原样。 */
+html[data-kivai-appearance="on"][data-kivai-appearance-image="on"]:not(.dark) {
+  --kivai-outline-line: rgb(var(--c-line-rgb));
+}
+/* `text-canvas` 是「反白字」（提示条的深底浅字、强调色按钮上的字），它要的是
+   那个颜色的**实色版**，不能跟着上面变半透明。 */
+html[data-kivai-appearance="on"][data-kivai-appearance-image="on"]
+  .text-canvas {
+  color: rgb(var(--c-canvas-rgb));
+}
+html[data-kivai-appearance="on"],
+html[data-kivai-appearance="on"] body {
+  background: rgb(var(--c-canvas-rgb));
+}
+
+/* 一级区域：画布和面板各铺一层，alpha 由工具给（夹在 0.55–0.98）。
+   用实色通道算，不经过上面那批半透明 token。 */
+html[data-kivai-appearance="on"] [data-surface="canvas"] {
+  background-color: rgb(var(--c-canvas-rgb) / var(--kivai-surface-alpha));
+}
+html[data-kivai-appearance="on"] [data-surface="panel"] {
+  background-color: rgb(var(--c-panel-rgb) / var(--kivai-surface-alpha));
+}
+/* 标题栏 + 左侧工具栏这一圈外框。和面板同样按 surfaceAlpha 铺一层，
+   但颜色取 `--c-chrome-rgb`，和侧栏分开。 */
+html[data-kivai-appearance="on"] [data-surface="chrome"] {
+  background-color: rgb(var(--c-chrome-rgb) / var(--kivai-surface-alpha));
+}
+/* 浮起来的：对话框、菜单。不跟着 surfaceAlpha 变，保持可读。 */
+html[data-kivai-appearance="on"] [data-surface="raised"],
+html[data-kivai-appearance="on"] .dialog-card {
+  background-color: rgb(var(--c-canvas-rgb) / 0.97);
+  backdrop-filter: blur(10px);
+}
+html[data-kivai-appearance="on"] .menu-pop {
+  background-color: rgb(var(--c-panel-rgb) / 0.97);
+  backdrop-filter: blur(10px);
+}
+/* 大号和中等对话框（设置、管理组件、关于/更新/反馈）单独一档：底子跟着主题的
+   surface-alpha 走、也压一层模糊，打开时能看出背后的界面，但给一个 0.86 的
+   下限——整页都是表单和开关，太透会看不清。小确认框/提示框仍然用 `raised`
+   的近不透明。 */
+html[data-kivai-appearance="on"][data-kivai-appearance-image="on"]
+  [data-surface="sheet"] {
+  background-color: rgb(
+    var(--c-canvas-rgb) / max(var(--kivai-surface-alpha), 0.86)
+  );
+  backdrop-filter: blur(10px);
+}
+/* 整块盖住别的内容的视图（工具视图、内置浏览器、工具加载态）：它们的任务是
+   把下面的对话挡掉，不能跟着调淡，否则底下的字会透上来。只压到 97%，不加
+   模糊——铺满整个窗口的模糊在集显上不值当。 */
+html[data-kivai-appearance="on"] [data-surface="cover"] {
+  background-color: rgb(var(--c-canvas-rgb) / 0.97);
+}
+/* 嵌在一级区域**里面**的小面（用户气泡）。所在区域已经铺过一层 alpha，这里
+   如果照同样的浓度再铺一层，两层叠起来就几乎全不透明了；所以只铺一半浓度，
+   背景图还能透出来，气泡本身也还认得出来（用户 2026-11-06）。 */
+html[data-kivai-appearance="on"] [data-surface="tint"] {
+  background-color: rgb(
+    var(--c-panel-rgb) / calc(var(--kivai-surface-alpha) * 0.55)
+  );
+}
+/* 输入框：既要透出背景图，又是打字的地方。一半浓度 + 模糊，字始终清楚。 */
+html[data-kivai-appearance="on"] [data-surface="glass"] {
+  background-color: rgb(
+    var(--c-canvas-rgb) / calc(var(--kivai-surface-alpha) * 0.55)
+  );
+  backdrop-filter: blur(14px);
+}
+
+/* ── 次级栏 ────────────────────────────────────────────────
+   会话状态栏（计划那一栏）用 `.kivai-subbar`；工具窗口（终端 / 浏览器标签栏、
+   以及给没有自带名称行的 HTML 工具补的那条）用 `.tool-topbar`。分隔线数值一致，
+   但**故意分成两份**：它们不在同一个位置上，以后改计划栏不该连带改工具窗口
+   （用户 2026-12-12 定）。自 2026-12-20 起数值也不一样了：会话状态栏那条和
+   消息里过程头下的细线调换，是 line 的 70%（消息里那条是 50%，见 `.kivai-rule`）；
+   工具窗口顶栏仍是 50%。自 2026-12-18 起也不一样：会话状态栏压到 24px（连同
+   标题行的内边距一起收紧），并且不铺自己的底色（透明，直接和对话区同底，只靠
+   底部细线分隔）；工具窗口顶栏仍是 30px + `panel` 30% 底。
+   外观模式下的底色：工具窗口的顶栏挂 `data-surface="panel"`（它盖在 `cover`
+   这一整块上，本来就是不透明视图）；会话状态栏嵌在 `canvas` 主区里面，挂
+   `data-surface="none"`——再铺一层 panel 的 surface-alpha 会和主区那层叠成
+   近乎不透明，背景图在这一条上就看不到（用户 2026-12-18）。
+   MCP 配置是扩展包里的独立文档，跨不过 iframe，按同一组数值写在自己的 CSS
+   里（`src-tauri/builtin/ExtensionTool/kivai_mcp_config/ui/index.html` 的
+   `page-head` / `header.top`），改这里要一起改。 */
+.kivai-subbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 24px;
+  color: var(--c-muted);
+  font-size: 11px;
+  /* 底部细线不在这里写，和消息里那种共用 `.kivai-rule`（70% 档）。 */
+}
+/* 细分隔线：消息里过程头 / 提示 / 处理失败下方，以及计划栏（`.kivai-subbar`）
+   底边共用这一条定义——同一种线，只差不透明度（2026-12-20 用户定：不要写两份，
+   维持 50% 对 70% 的对比）。颜色直接取 `--c-line-rgb` 通道值，不走 `--c-line`：
+   外观背景图模式下 `--c-line` 会被调成 55%，两条线的深浅差就不一样了。 */
+.kivai-rule {
+  --kivai-rule-alpha: 0.5;
+  border-bottom: 1px solid rgb(var(--c-line-rgb) / var(--kivai-rule-alpha));
+}
+/* 深档：计划栏底边用 70%，和 `.kivai-rule` 的默认 50% 保持 20 个百分点的差。 */
+.kivai-rule-strong {
+  --kivai-rule-alpha: 0.7;
+}
+.tool-topbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 30px;
+  border-bottom: 1px solid rgb(var(--c-line-rgb) / 0.5);
+  background-color: rgb(var(--c-panel-rgb) / 0.3);
+  color: var(--c-muted);
+  font-size: 11px;
+}
+
+/* ── 小对话浮窗消息排版（2026-12-21）──────────────────────
+   浮窗本来就窄，消息左右不用主窗口那么宽的留白：左右内边距都收窄、
+   左侧圆点列和正文之间的缝也收小，正文更靠左、也更占满宽度（用户
+   2026-12-21 定）。只挂在浮窗根节点 `.kivai-float` 下，主窗口不变。
+   这些规则不放进 @layer，按层叠顺序压过 Tailwind 的 px-5 / gap-2.5。 */
+.kivai-float .kivai-msg-row {
+  gap: 0.375rem; /* 6px（原 10px） */
+  padding-left: 0.625rem; /* 10px（原 20px） */
+  padding-right: 0.625rem;
+}
+.kivai-float .kivai-msg-marker {
+  width: 0.625rem; /* 10px（原 12px） */
+}
+
+/* ── 会话选中块（流动）────────────────────────────────────
+   左栏会话列表的选中态不再由行自己铺底色（会话行只留文字态），改由这一块
+   垫在行下面、换行时滑过去——挂载和定位见 `FlowingSelection.tsx`。
+   纯色填充，和原来行上的 `bg-selected` 同色：不做模糊/渐变（纯色面板上
+   玻璃看不出来，还要每帧重绘模糊，不值）；行本身是 `relative` 的，
+   字会压在块上面。 */
+.kivai-flow-select {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 4px;
+  background: var(--c-selected);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease;
+  will-change: transform, width, height;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kivai-flow-select {
+    transition: none;
+  }
+}
+
+/* 左上角补角。侧边栏关着时圆角切在 `main` 上，开着时切在 `Sidebar` 上；
+   弧线**外侧**那一小块不属于它们。没换外观时由这一行的 `bg-chrome` 垫着，
+   换外观后这一行是透明的，那块会直接露出背景图，交角看着像缺了一角（用户
+   2026-11-06）。这里用同样的半径做反向遮罩，只画弧线外侧；颜色走
+   `data-surface="chrome"`，和工具栏/标题栏同一层浓度。尺寸 10px 必须和
+   `rounded-tl-[10px]` 保持一致。 */
+.corner-wedge {
+  position: absolute;
+  top: 0;
+  z-index: 10;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  background-color: var(--c-chrome);
+  -webkit-mask-image: radial-gradient(
+    circle at 100% 100%,
+    transparent 10px,
+    #000 10px
+  );
+  mask-image: radial-gradient(circle at 100% 100%, transparent 10px, #000 10px);
+}
+
+/* ── 品牌字 ──────────────────────────────────────────────
+   Bahnschrift 是 Windows 自带的几何窄体，比正文的 Segoe UI 更有招牌感；
+   字重拉满、字距略微放开，再让颜色从强调色过渡到正文色（明暗主题各取一套
+   变量），远看像一枚标，近看还是「Kivai」（用户 2026-10-27 要求加粗、更
+   有设计感）。找不到 Bahnschrift 时回落到 Segoe UI 的显示字形，效果仍然成立。 */
+.wordmark {
+  display: inline-block;
+  font-family: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  line-height: 1.1;
+  background-image: linear-gradient(
+    112deg,
+    var(--c-accent) 0%,
+    var(--c-ink) 78%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* 渐变字一旦被选中就会整块反色，看起来像坏了；品牌字本来也不需要选中。 */
+  user-select: none;
+}
+
+/* ── 面板边界 ────────────────────────────────────────────
+   大块界面（侧栏、主区、右侧面板）之间是一条 1px 的浅色分隔线，和
+   WorkBuddy 一样干脆（用户 2026-11-10 参照 wk.png）。左边这条画在主区的
+   `border-l` 上（见 `App.tsx`）；这里负责右栏自己的左边框。顶边原本还有
+   一条和面板标题下细线同一档的线，用户 2026-11-12 要求去掉，让右栏直接
+   贴着标题栏。不再用投影：淡投影会让拖拽热区看起来像两栏之间的缝。 */
+.panel-edge {
+  border-left: 1px solid color-mix(in oklab, var(--c-line) 50%, transparent);
+}
+
+/* ── 拖拽把手 ────────────────────────────────────────────
+   把手占 0 宽，6px 热区压在边界上（见 `PaneResizer.tsx`）。悬停/拖动时
+   盖在静态线上的是这根渐变线：中间最浓、上下两头透明，不再是一条从头
+   到尾一样浓的色条（用户 2026-11-10）。颜色比上一版淡：2px 宽之后同一档
+   不透明度看着太重了（用户 2026-11-10 追加）。 */
+.pane-resize-line {
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--c-accent) 50%,
+    transparent 100%
+  );
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.pane-resizer:hover .pane-resize-line {
+  opacity: 0.4;
+}
+.pane-resizer:active .pane-resize-line {
+  opacity: 0.8;
+}
+
+/* ── 交互反馈 ────────────────────────────────────────────
+   所有按钮统一 120ms 变色：原来 hover 是一下跳过去，鼠标扫过一排按钮时
+   像在闪。放进 base 层，组件上的 transition-* 工具类仍然能覆盖它。 */
+@layer base {
+  button {
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease,
+      opacity 120ms ease;
+  }
+  /* 键盘走路时看得见焦点；鼠标点出来的焦点不画圈（:focus-visible 自己会区分）。 */
+  button:focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* 消息内容、对话框和右侧面板要允许选中/复制；按钮这类控件仍然不参与选择。
+   输入框必须显式放开：WebView2 下从 `body` 继承的 `user-select: none`
+   会让输入框里的文本选不中，粘贴也跟着受影响（用户 2026-12-02 报的）。
+   前缀和 `[contenteditable]` 一起写上，避免宿主渲染引擎的旧实现漏掉。 */
+.selectable,
+textarea,
+input,
+[contenteditable]:not([contenteditable="false"]),
+.dialog-card,
+.panel-in {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+button,
+[role="button"] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 扩展面板里的模块和工具/插件卡片平时不可选文本；详情展开后详情区带
+   `.selectable`，按上面的规则单独放开。行内改名的输入框仍可编辑选中。 */
+.ext-no-select {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ext-no-select input,
+.ext-no-select textarea,
+.ext-no-select [contenteditable]:not([contenteditable="false"]) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* 扩展面板拖拽工具/插件期间整页禁止选中文字：面板（.panel-in）等容器本来
+   允许选中，拖过时会把卡片或别处的文本一起选上。 */
+body.kivai-dragging,
+body.kivai-dragging * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* WebView2 会给 type=password 的输入框自动塞一个原生的「小眼睛」（显示密码）。
+   它只在输入框有焦点或悬停时才画出来，鼠标一移开就消失——用户会以为按钮坏了。
+   API Key 那个框用的是我们自己画的常驻按钮，所以把原生的这个关掉，
+   免得同一个输入框里出现两个位置和脾气都不一样的眼睛。 */
+input[type="password"]::-ms-reveal {
+  display: none;
+}
+
+/* ── 滚动条：细一点，别抢视线 ───────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--c-line);
+  border-radius: 6px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--c-muted);
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* xterm 的视口在 `xterm.css` 里自带一层写死的黑底。浅色主题下滚动槽会露成
+   一条黑边，和对话区那根细线完全不是一回事（用户 2026-11-10 要求工具窗口
+   和对话区一致）。底色交还给外层画布，滚动条本身仍走上面这套全局规则。
+   多带一个 `div` 是为了压过 xterm.css 里同名的选择器：开发模式下两份样式
+   的先后顺序和打包后不一样，只按顺序赌会时灵时不灵。 */
+div.xterm .xterm-viewport {
+  background-color: transparent;
+}
+
+/* xterm 的 IME 辅助层只写了 top，left 留成 auto。WebView2 的 Blink 在某些
+  布局里会把静态位置算到容器右边，拼音组合串就跳到最右侧（用户 2026-12-10
+  反馈中文输入时整块界面被往左挤）。锚死到屏幕原点，和光标格子对齐。 */
+div.xterm .xterm-helpers {
+  left: 0;
+}
+
+/* ── 对话框 ──────────────────────────────────────────────
+   设置、帮助、项目、确认框共用一套遮罩和入场：背景轻模糊 + 120ms 淡入，
+   卡片从下方 6px 处浮上来。`prefers-reduced-motion` 下全部关掉。 */
+.dialog-backdrop {
+  background: rgb(0 0 0 / 0.38);
+  backdrop-filter: blur(3px);
+  animation: kivai-fade-in 0.12s ease-out;
+}
+.dialog-card {
+  animation: kivai-pop-in 0.16s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes kivai-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes kivai-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* 右侧面板打开时轻轻滑进来。只做入场：面板是挂载/卸载，退场动画需要额外
+   留一份「正在关」的状态，不值得。 */
+.panel-in {
+  animation: kivai-panel-in 0.14s ease-out;
+}
+/* 侧边栏收起/展开时，新出现的那一条轻轻淡入。两棵树是挂载/卸载的，做不了
+   真正的宽度补间；入场淡入已经能把「咔一下换掉」的感觉抹掉大半。 */
+.sidebar-in {
+  animation: kivai-sidebar-in 0.12s ease-out;
+}
+@keyframes kivai-sidebar-in {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes kivai-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* 面板已经开着时再点标题栏「工具与插件」：用强调色描边闪三下。
+   这里只给描边宽度/样式；颜色由 Web Animations 改 outline-color，
+   不碰 `animation` 属性，所以不会重播 `panel-in` 的入场动画。 */
+.panel-flash {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+/* 下拉菜单从按钮底下轻轻落下。菜单是点一下就挂载的，没有退场。 */
+.menu-pop {
+  animation: kivai-menu-in 0.1s ease-out;
+}
+@keyframes kivai-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* 定位文件失败时贴在定位图标正上方的气泡：淡入、停留、最后渐隐。
+   定时器和动画同为 2.2s，播完组件卸载。 */
+.locate-tip {
+  animation: kivai-locate-tip 2.2s ease-out forwards;
+}
+@keyframes kivai-locate-tip {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  8% {
+    opacity: 1;
+    transform: none;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog-backdrop,
+  .dialog-card,
+  .panel-in,
+  .menu-pop,
+  .sidebar-in {
+    animation: none;
+  }
+}
+
+/* ── Markdown 正文 ──────────────────────────────────────── */
+.md {
+  user-select: text;
+  /* 长路径、长 URL 这类没有空格的词也要能断行：否则窗口一窄，整条消息流
+     就会被它撑出横向滚动条（滚动条正好出现在输入框上方）。 */
+  overflow-wrap: break-word;
+}
+
+/* 图片同样不能按原始像素宽撑开消息列。 */
+.md img {
+  max-width: 100%;
+  height: auto;
+}
+.md > *:first-child {
+  margin-top: 0;
+}
+.md > *:last-child {
+  margin-bottom: 0;
+}
+.md p {
+  margin: 0.5em 0;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  margin: 1em 0 0.4em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.md h1 {
+  font-size: 1.35em;
+}
+.md h2 {
+  font-size: 1.2em;
+}
+.md h3 {
+  font-size: 1.08em;
+}
+.md ul,
+.md ol {
+  margin: 0.5em 0;
+  padding-left: 1.5em;
+}
+.md ul {
+  list-style: disc;
+}
+.md ol {
+  list-style: decimal;
+}
+.md li {
+  margin: 0.18em 0;
+}
+.md a {
+  color: var(--c-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.md blockquote {
+  margin: 0.6em 0;
+  padding-left: 0.9em;
+  border-left: 2px solid var(--c-line);
+  color: var(--c-muted);
+}
+.md hr {
+  margin: 1em 0;
+  border: 0;
+  border-top: 1px solid var(--c-line);
+}
+.md table {
+  margin: 0.6em 0;
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+.md th,
+.md td {
+  border: 1px solid var(--c-line);
+  padding: 0.3em 0.6em;
+  text-align: left;
+}
+.md th {
+  background: var(--c-panel);
+  font-weight: 600;
+}
+/* 宽表格在自己的壳里横向滚，不撑宽整条消息流（见 `Markdown.tsx` 的 TableBlock）。 */
+.md-table-wrap {
+  max-width: 100%;
+  margin: 0.6em 0;
+  overflow-x: auto;
+}
+.md-table-wrap > table {
+  margin: 0;
+}
+
+/* 行内代码 */
+.md :not(pre) > code {
+  background: var(--c-code);
+  border: 1px solid var(--c-line);
+  border-radius: 4px;
+  padding: 0.05em 0.35em;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+/* 代码块。外壳（语言标签 + 复制按钮）由 `Markdown.tsx` 的 CodeBlock 画，
+   所以这里把圆角和边框挪到外壳上，`pre` 自己只负责滚动和间距。 */
+.md-code {
+  margin: 0.6em 0;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  background: var(--c-code);
+}
+.md-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  padding: 0.15em 0.4em 0.15em 0.8em;
+  border-bottom: 1px solid var(--c-line);
+  color: var(--c-muted);
+  font-size: 11px;
+  line-height: 1.7;
+  user-select: none;
+}
+.md-code-head button {
+  padding: 0.05em 0.5em;
+  border: 1px solid var(--c-line);
+  border-radius: 4px;
+  background: var(--c-canvas);
+  color: var(--c-muted);
+  cursor: pointer;
+}
+.md-code-head button:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.md pre {
+  margin: 0;
+  padding: 0.7em 0.9em;
+  overflow-x: auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.md pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  line-height: 1.6;
+}
+
+/* ── 代码高亮配色 ─────────────────────────────────────────
+   自己写一套而不是引 highlight.js 的主题文件，是为了让它跟着
+   明暗主题一起变色。类名来自 rehype-highlight。 */
+.hljs-comment,
+.hljs-quote {
+  color: var(--c-muted);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-section,
+.hljs-doctag,
+.hljs-name,
+.hljs-strong {
+  color: #c678dd;
+}
+.dark .hljs-keyword,
+.dark .hljs-selector-tag,
+.dark .hljs-literal,
+.dark .hljs-section,
+.dark .hljs-doctag,
+.dark .hljs-name,
+.dark .hljs-strong {
+  color: #cf8ef4;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute,
+.hljs-meta .hljs-string {
+  color: #22863a;
+}
+.dark .hljs-string,
+.dark .hljs-regexp,
+.dark .hljs-addition,
+.dark .hljs-attribute,
+.dark .hljs-meta .hljs-string {
+  color: #98c379;
+}
+.hljs-number,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-type,
+.hljs-selector-attr,
+.hljs-selector-pseudo,
+.hljs-built_in {
+  color: #d19a66;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-title.class_,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: #4078f2;
+}
+.dark .hljs-title,
+.dark .hljs-title.function_,
+.dark .hljs-title.class_,
+.dark .hljs-selector-id,
+.dark .hljs-selector-class {
+  color: #61afef;
+}
+.hljs-attr,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link,
+.hljs-meta,
+.hljs-deletion {
+  color: #986801;
+}
+.dark .hljs-attr,
+.dark .hljs-symbol,
+.dark .hljs-bullet,
+.dark .hljs-link,
+.dark .hljs-meta,
+.dark .hljs-deletion {
+  color: #d19a66;
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 600;
+}

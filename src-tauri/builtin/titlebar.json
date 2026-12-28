@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "nodes": [
+    {
+      "kind": "component",
+      "label": "工具",
+      "children": [
+        {
+          "kind": "module",
+          "ref": "builtin-tool-general",
+          "label": "通用",
+          "children": [
+            {
+              "kind": "tool",
+              "ref": "kivai_appearance",
+              "label": "主题"
+            },
+            {
+              "kind": "tool",
+              "ref": "kivai_browser",
+              "label": "浏览器"
+            },
+            {
+              "kind": "tool",
+              "ref": "kivai_terminal",
+              "label": "终端"
+            }
+          ]
+        },
+        {
+          "kind": "tool",
+          "ref": "kivai_mcp_config",
+          "label": "MCP 配置"
+        }
+      ]
+    }
+  ]
+}

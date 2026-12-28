@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kivai 操作文档</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --ink: #1d2430;
+    --muted: #5c6675;
+    --line: #e2e6ec;
+    --accent: #0f8a9d;
+    --accent-soft: #e4f5f7;
+    --code: #eef2f5;
+    --warn: #8a5a00;
+    --warn-bg: #fff7e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171b21;
+      --panel: #1e242c;
+      --ink: #e7ebf0;
+      --muted: #9aa6b4;
+      --line: #2d3540;
+      --accent: #4fc3d4;
+      --accent-soft: #17343a;
+      --code: #262e38;
+      --warn: #e5b566;
+      --warn-bg: #332a1a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    background: var(--code);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 0.88em;
+  }
+  kbd {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--panel);
+    font-family: inherit;
+    font-size: 0.85em;
+    text-align: center;
+  }
+  .layout { display: flex; min-height: 100vh; }
+  nav {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    width: 270px;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 26px 14px 40px;
+    border-right: 1px solid var(--line);
+    background: var(--panel);
+  }
+  nav .brand { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+  .toc-search { margin: 14px 0 6px; }
+  .toc-search input {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 12.5px;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .toc-search input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .toc-search input::placeholder { color: var(--muted); }
+  .toc { margin-top: 6px; }
+  .toc-row { display: flex; align-items: center; gap: 1px; }
+  .toc-row > a {
+    flex: 1;
+    min-width: 0;
+    display: block;
+    border-radius: 7px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .toc-row.lv1 > a {
+    padding: 6px 8px 6px 2px;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .toc-row.lv2 > a {
+    padding: 4px 8px 4px 2px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .toc-row.lv3 > a {
+    padding: 3px 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .toc-toggle {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .toc-toggle::before { content: "▸"; display: block; font-size: 10px; }
+  .toc-toggle[aria-expanded="true"]::before { content: "▾"; }
+  .toc-toggle:hover { background: var(--bg); color: var(--ink); }
+  .toc-spacer { flex: 0 0 18px; width: 18px; }
+  .toc-children {
+    margin-left: 9px;
+    padding-left: 7px;
+    border-left: 1px solid var(--line);
+  }
+  .toc-children[hidden] { display: none; }
+  .toc-row a:hover { background: var(--bg); color: var(--ink); text-decoration: none; }
+  .toc-row a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .toc-row.hit > a { color: var(--accent); font-weight: 600; }
+  .toc-empty { margin: 14px 4px; color: var(--muted); font-size: 12.5px; }
+  main { flex: 1; min-width: 0; padding: 40px 48px 90px; }
+  article { max-width: 860px; margin: 0 auto; }
+  header.hero { padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+  header.hero h1 { margin: 0; font-size: 30px; letter-spacing: -.5px; }
+  header.hero p { margin: 8px 0 0; color: var(--muted); }
+  section { padding-top: 38px; }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 21px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 { margin: 24px 0 8px; font-size: 16px; }
+  h4 { margin: 18px 0 6px; font-size: 14px; color: var(--ink); }
+  h2[id], h3[id], h4[id] { scroll-margin-top: 18px; }
+  p, ul, ol { margin: 8px 0; }
+  li { margin: 3px 0; }
+  .tip, .note {
+    margin: 12px 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    border-left: 3px solid var(--accent);
+    font-size: 14px;
+  }
+  .note { background: var(--warn-bg); border-left-color: var(--warn); color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .card {
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+    margin: 12px 0;
+  }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .cols .card { margin: 0; }
+  .card b { display: block; margin-bottom: 4px; }
+  .where {
+    margin: 6px 0 10px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .where::before { content: "位置："; color: var(--accent); }
+  details {
+    margin: 10px 0;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+  }
+  summary { cursor: pointer; font-weight: 600; }
+  details p, details ul { margin-top: 8px; }
+  footer { margin-top: 50px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  @media (max-width: 820px) {
+    nav { display: none; }
+    main { padding: 26px 20px 70px; }
+  }
+  @media print {
+    nav, footer { display: none; }
+    body { background: #fff; color: #000; font-size: 12pt; }
+    main { padding: 0; }
+    article { max-width: none; }
+    section { page-break-inside: avoid; }
+    a { color: #000; }
+    .tip, .note, .card, details { border: 1px solid #bbb; background: #fff; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="目录">
+    <div class="brand">Kivai 操作文档</div>
+    <div class="toc-search">
+      <input id="toc-search" type="search" placeholder="搜索目录" autocomplete="off" spellcheck="false" aria-label="搜索目录">
+    </div>
+    <div class="toc" id="toc">
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="1 开始使用" aria-label="展开 1 开始使用"></button>
+          <a href="#start">1 开始使用</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#start-install">1.1 安装与启动</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#start-model">1.2 配置模型</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#start-first">1.3 发出第一句话</a></div>
+        </div>
+      </div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="2 界面总览" aria-label="展开 2 界面总览"></button>
+          <a href="#ui">2 界面总览</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ui-titlebar">2.1 标题栏</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ui-sidebar">2.2 侧边栏</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ui-chat">2.3 对话区</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ui-panels">2.4 右侧面板</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ui-status">2.5 状态栏</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ui-input">2.6 输入框</a></div>
+        </div>
+      </div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="3 标题栏" aria-label="展开 3 标题栏"></button>
+          <a href="#titlebar">3 标题栏</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#tb-toggle">3.1 视图切换与窗口按钮</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#tb-help">3.2 帮助</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#tb-about">3.3 关于</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#tb-components">3.4 组件、模块与工具</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#tb-more">3.5「···」菜单</a></div>
+        </div>
+      </div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="4 侧边栏与工具栏" aria-label="展开 4 侧边栏与工具栏"></button>
+          <a href="#sidebar">4 侧边栏与工具栏</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#sb-sessions">4.1 新会话与会话列表</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#sb-projects">4.2 项目区</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#sb-processes">4.3 工具进程</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#sb-bottom">4.4 左侧工具栏</a></div>
+        </div>
+      </div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="5 对话区与输入框" aria-label="展开 5 对话区与输入框"></button>
+          <a href="#chat">5 对话区与输入框</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#chat-send">5.1 发消息、停止与统计</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#chat-files">5.2 图片与文件</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#chat-think">5.3 推理等级</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#chat-permission">5.4 权限档位</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#chat-context">5.5 上下文与压缩</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#chat-float">5.6 小对话浮窗</a></div>
+        </div>
+      </div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="6 设置" aria-label="展开 6 设置"></button>
+          <a href="#settings">6 设置</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-group">
+            <div class="toc-row lv2">
+              <button class="toc-toggle" type="button" aria-expanded="false" data-label="6.1 通用设置" aria-label="展开 6.1 通用设置"></button>
+              <a href="#set-general">6.1 通用设置</a>
+            </div>
+            <div class="toc-children" hidden>
+              <div class="toc-row lv3"><a href="#set-general-appearance">6.1.1 外观与字号</a></div>
+              <div class="toc-row lv3"><a href="#set-general-workspace">6.1.2 工作目录</a></div>
+              <div class="toc-row lv3"><a href="#set-general-voice">6.1.3 语音输入</a></div>
+              <div class="toc-row lv3"><a href="#set-general-shortcuts">6.1.4 快捷键</a></div>
+              <div class="toc-row lv3"><a href="#set-general-data">6.1.5 数据目录与版本</a></div>
+            </div>
+          </div>
+          <div class="toc-group">
+            <div class="toc-row lv2">
+              <button class="toc-toggle" type="button" aria-expanded="false" data-label="6.2 模型" aria-label="展开 6.2 模型"></button>
+              <a href="#set-models">6.2 模型</a>
+            </div>
+            <div class="toc-children" hidden>
+              <div class="toc-row lv3"><a href="#set-models-endpoint">6.2.1 模型服务商</a></div>
+              <div class="toc-row lv3"><a href="#set-models-chat">6.2.2 对话模型</a></div>
+              <div class="toc-row lv3"><a href="#set-models-media">6.2.3 图像、视频、配音与语音识别模型</a></div>
+            </div>
+          </div>
+          <div class="toc-group">
+            <div class="toc-row lv2">
+              <button class="toc-toggle" type="button" aria-expanded="false" data-label="6.3 联网设置" aria-label="展开 6.3 联网设置"></button>
+              <a href="#set-web">6.3 联网设置</a>
+            </div>
+            <div class="toc-children" hidden>
+              <div class="toc-row lv3"><a href="#set-web-switch">6.3.1 联网开关</a></div>
+              <div class="toc-row lv3"><a href="#set-web-sources">6.3.2 搜索与抓取来源</a></div>
+              <div class="toc-row lv3"><a href="#set-web-providers">6.3.3 服务商</a></div>
+              <div class="toc-row lv3"><a href="#set-web-extractor">6.3.4 提炼模型</a></div>
+            </div>
+          </div>
+          <div class="toc-group">
+            <div class="toc-row lv2">
+              <button class="toc-toggle" type="button" aria-expanded="false" data-label="6.4 深度设置" aria-label="展开 6.4 深度设置"></button>
+              <a href="#set-deep">6.4 深度设置</a>
+            </div>
+            <div class="toc-children" hidden>
+              <div class="toc-row lv3"><a href="#set-deep-ai">6.4.1 深度设置总开关</a></div>
+              <div class="toc-row lv3"><a href="#set-deep-dream">6.4.2 梦境</a></div>
+              <div class="toc-row lv3"><a href="#set-deep-embedding">6.4.3 Embedding（记忆向量）</a></div>
+              <div class="toc-row lv3"><a href="#set-deep-lazy">6.4.4 工具按需加载</a></div>
+              <div class="toc-row lv3"><a href="#set-deep-parallel">6.4.5 任务并行</a></div>
+              <div class="toc-row lv3"><a href="#set-deep-mcp">6.4.6 外部工具（MCP）</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="7 扩展" aria-label="展开 7 扩展"></button>
+          <a href="#extensions">7 扩展</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ext-panel">7.1 扩展面板</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ext-diff">7.2 工具与插件的区别</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ext-terminal">7.3 终端</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ext-browser">7.4 浏览器</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ext-theme">7.5 主题</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ext-plugins">7.6 插件</a></div>
+          <div class="toc-group">
+            <div class="toc-row lv2">
+              <button class="toc-toggle" type="button" aria-expanded="false" data-label="7.7 MCP" aria-label="展开 7.7 MCP"></button>
+              <a href="#ext-mcp">7.7 MCP</a>
+            </div>
+            <div class="toc-children" hidden>
+              <div class="toc-row lv3"><a href="#ext-mcp-local">7.7.1 本地服务器</a></div>
+              <div class="toc-row lv3"><a href="#ext-mcp-remote">7.7.2 云端服务器</a></div>
+              <div class="toc-row lv3"><a href="#ext-mcp-switch">7.7.3 服务器开关与提示词</a></div>
+            </div>
+          </div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ext-auth">7.8 能力授权</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ext-author">7.9 让 AI 写扩展</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ext-titlebar">7.10 标题栏组件管理</a></div>
+        </div>
+      </div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="8 记忆与梦境" aria-label="展开 8 记忆与梦境"></button>
+          <a href="#memory">8 记忆与梦境</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#mem-panel">8.1 记忆面板</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#mem-cleanup">8.2 自动整理与清理</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#mem-dream">8.3 梦境与 Embedding</a></div>
+        </div>
+      </div>
+      <div class="toc-row lv1"><span class="toc-spacer"></span><a href="#output">9 产出</a></div>
+      <div class="toc-row lv1"><span class="toc-spacer"></span><a href="#voice">10 语音输入</a></div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="11 深度设置与安全确认" aria-label="展开 11 深度设置与安全确认"></button>
+          <a href="#deep">11 深度设置与安全确认</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#deep-gates">11.1 三道关</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#deep-confirm">11.2 确认框与「本轮全部允许」</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#deep-policy">11.3 自动放行策略</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#deep-off">11.4 深度设置未激活时</a></div>
+        </div>
+      </div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="12 AI 能做的事" aria-label="展开 12 AI 能做的事"></button>
+          <a href="#abilities">12 AI 能做的事</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ai-files">12.1 文件</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ai-command">12.2 命令</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ai-shell">12.3 终端操作</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ai-ui">12.4 窗口、控件与截图</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ai-open">12.5 打开应用与文件</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ai-web">12.6 联网搜索与抓取</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ai-media">12.7 图像与视频</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ai-output">12.8 产出登记</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ai-mcp">12.9 MCP 工具</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#ai-memory">12.10 长期记忆检索</a></div>
+        </div>
+      </div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="13 进阶功能" aria-label="展开 13 进阶功能"></button>
+          <a href="#advanced">13 进阶功能</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#adv-skills">13.1 技能</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#adv-plan">13.2 计划与任务看板</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#adv-agents">13.3 子 Agent</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#adv-checkpoint">13.4 回滚检查点</a></div>
+        </div>
+      </div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="14 快捷键与命令" aria-label="展开 14 快捷键与命令"></button>
+          <a href="#keys">14 快捷键与命令</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#keys-default">14.1 默认快捷键</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#keys-input">14.2 输入框里的按键</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#keys-slash">14.3 斜杠命令</a></div>
+        </div>
+      </div>
+      <div class="toc-group">
+        <div class="toc-row lv1">
+          <button class="toc-toggle" type="button" aria-expanded="false" data-label="15 数据与隐私" aria-label="展开 15 数据与隐私"></button>
+          <a href="#data">15 数据与隐私</a>
+        </div>
+        <div class="toc-children" hidden>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#data-where">15.1 数据放在哪</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#data-out">15.2 什么会离开本机</a></div>
+          <div class="toc-row lv2"><span class="toc-spacer"></span><a href="#data-backup">15.3 备份</a></div>
+        </div>
+      </div>
+      <div class="toc-row lv1"><span class="toc-spacer"></span><a href="#faq">16 常见问题</a></div>
+      <div class="toc-row lv1"><span class="toc-spacer"></span><a href="#limits">17 已知边界</a></div>
+    </div>
+    <div class="toc-empty" hidden>没有匹配的目录</div>
+  </nav>
+
+  <main>
+  <article>
+    <header class="hero">
+      <h1>Kivai 操作文档</h1>
+      <p>一份给使用者的说明书：界面在哪、每个按钮做什么、AI 能替你做哪些事、每一步会怎么问你。</p>
+    </header>
+
+    <section id="start">
+      <h2>1 开始使用</h2>
+
+      <h3 id="start-install">1.1 安装与启动</h3>
+      <p>双击安装包，按提示装好。以后从开始菜单或桌面快捷方式启动 Kivai。</p>
+      <p>Kivai 只运行一份：已经在后台时再次双击图标，只会把已有窗口叫回来。第一次打开如果还没有模型，首屏会提示「配置模型」，点它进入设置。</p>
+
+      <h3 id="start-model">1.2 配置模型</h3>
+      <ol>
+        <li>打开「帮助 → 设置 → 模型」。</li>
+        <li>点「添加模型服务商」，顶部选「第三方模型服务商」或「自定义模型 API」。前者从内置目录里选一家（比如 DeepSeek），后者自己填地址和协议。</li>
+        <li>填 API Key。展开「自定义设置」可以改地址，并在「模型目录」里点「获取模型」，把要用的模型加进来。保存。</li>
+        <li>回到对话，在输入框右下角的模型选择器里选一个模型。想让它动手做事，就要选支持工具调用的模型。</li>
+      </ol>
+      <p>本机 Ollama 一般填 <code>http://127.0.0.1:11434</code>。云端服务支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 和 Ollama 原生四种协议；千问云要带完整路径 <code>https://dashscope.aliyuncs.com/compatible-mode/v1</code>，只写域名会 404。</p>
+      <div class="tip">API Key 保存在本机，并用 Windows 自带的加密功能保护；界面只显示「已存 Key / 没有 Key」，不会把明文显示出来。</div>
+
+      <h3 id="start-first">1.3 发出第一句话</h3>
+      <p>在底部输入框里输入内容，按 <kbd>Enter</kbd> 发送，<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行。生成过程中按 <kbd>Esc</kbd> 或点停止按钮可以中断。</p>
+      <div class="note">模型不支持工具调用、或者把工具调用当成普通文字吐出来时，Kivai 会识别出来，并在本次运行中记住它。这类模型能用文字聊天，但用不了需要动手的能力。</div>
+    </section>
+
+    <section id="ui">
+      <h2>2 界面总览</h2>
+      <div class="cols">
+        <div class="card"><b>标题栏</b>左边是上一/下一视图、「帮助」「关于」；深度设置已激活时，还能放你自己加的组件、模块和工具，并多一个「···」。右边是窗口按钮。</div>
+        <div class="card"><b>左侧工具栏</b>常驻最左边：侧栏开关，深度设置已激活时的技能、子 Agent，内嵌工具进程，以及产出、记忆、扩展和设置。</div>
+        <div class="card"><b>侧边栏</b>可收起的一栏：品牌、新会话、项目区（深度设置已激活时）和按日期排列的会话。</div>
+        <div class="card"><b>对话区</b>平时显示当前会话；打开内嵌工具后，工具界面会占满这一块。</div>
+        <div class="card"><b>右侧面板</b>扩展、记忆、产出、任务看板四个面板，同一时间显示一个。</div>
+        <div class="card"><b>状态栏</b>显示计划条或深度未激活引导、本轮放行标记、生成状态、速度和上下文用量。</div>
+        <div class="card"><b>输入框</b>发消息、带图片或文件、切换权限、选模型和推理等级、语音输入和斜杠命令。</div>
+      </div>
+
+      <h3 id="ui-titlebar">2.1 标题栏</h3>
+      <p>窗口没有系统边框，标题栏由 Kivai 自己画。左边是功能入口，右边是最小化、最大化、关闭。详细说明见 <a href="#titlebar">第 3 章</a>。</p>
+
+      <h3 id="ui-sidebar">2.2 侧边栏</h3>
+      <p>最左边是常驻的工具栏，侧边栏是它右边可收起的一栏。侧边栏里从上到下是：品牌行、新会话、项目区（仅深度设置已激活时）、按日期排列的会话。按 <kbd>Ctrl</kbd>+<kbd>B</kbd> 或点工具栏最上面的按钮收起。详细说明见 <a href="#sidebar">第 4 章</a>。</p>
+
+      <h3 id="ui-chat">2.3 对话区</h3>
+      <p>当前会话的消息都在这里。对话区顶部是会话标题行：左边有「新建会话」图标，项目会话还显示项目徽标；中间是会话名（点名字或铅笔可以改名）；右边是「在对话浮窗中打开」和「会话操作 ···」（置顶、重命名、删除）。消息文字可以选中复制；每轮回复上方有一条可折叠的过程头，点开能按时间顺序看思考和每一步工具；生成过程中底部会显示停止按钮。详细操作见 <a href="#chat">第 5 章</a>。</p>
+
+      <h3 id="ui-panels">2.4 右侧面板</h3>
+      <p>扩展面板管工具和插件；记忆面板看日常记忆；产出面板汇总 AI 登记过的成果；任务看板汇总各会话的计划。扩展、记忆、产出从左侧工具栏打开，任务看板从状态栏计划条旁边的图标打开（深度设置已激活才有）。四个面板同一时间只显示一个。</p>
+
+      <h3 id="ui-status">2.5 状态栏</h3>
+      <ul>
+        <li>深度设置已激活时，左边是当前会话的计划条，旁边是任务看板入口；没激活时左边显示「当前未激活深度设置 · 基础功能可用」，点它跳到深度设置。</li>
+        <li>放行标记：「本轮全部允许」和它的「收回」；开了自动放行策略时还有「自动放行 N 项」或「已暂停」。</li>
+        <li>右边是生成或排队状态、会话统计（点开看用时、首 token 时间、速度）和上下文用量圆环。</li>
+      </ul>
+      <p>模型选择在输入框右下角；工作目录在「设置 → 通用设置」里看，状态栏不再显示这两个信息。</p>
+
+      <h3 id="ui-input">2.6 输入框</h3>
+      <p>左边「＋」用来加文件、项目（深度设置已激活时）、MCP 提示词、反馈，以及新建工具或插件。旁边是权限档位。右边是对话模型选择器、推理等级（接入点支持时才显示）、话筒和发送按钮；生成中发送按钮会原地变成停止。联网开关不在输入框里，已经移到「设置 → 联网设置」。</p>
+    </section>
+
+    <section id="titlebar">
+      <h2>3 标题栏</h2>
+
+      <h3 id="tb-toggle">3.1 视图切换与窗口按钮</h3>
+      <p>最左边是「上一视图 / 下一视图」，用来翻主区域的访问历史：对话、内嵌工具、技能编辑器、子 Agent 设置都会留下访问记录。侧边栏开关已经移到左侧常驻工具栏。最右边三个按钮分别是最小化、最大化/还原、关闭。</p>
+      <p><strong>关闭窗口不等于退出</strong>：点关闭或按 <kbd>Alt</kbd>+<kbd>F4</kbd>，窗口会收进系统托盘，正在生成的回复不会中断。左键点托盘图标可以叫回窗口。</p>
+      <p>真正退出 Kivai 只有两处：「关于 → 退出 Kivai」和托盘右键菜单里的「退出 Kivai」。</p>
+
+      <h3 id="tb-help">3.2 帮助</h3>
+      <table>
+        <tbody>
+          <tr><td>操作文档</td><td>在内置浏览器里打开这份说明书。随安装包提供，离线也能看。</td></tr>
+          <tr><td>意见反馈</td><td>打开反馈框。写完后点「复制反馈内容」，再粘贴到聊天或邮件里发给开发者；Kivai 不会自动发送。</td></tr>
+          <tr><td>设置</td><td>打开设置窗口，默认落在「通用设置」。</td></tr>
+        </tbody>
+      </table>
+
+      <h3 id="tb-about">3.3 关于</h3>
+      <table>
+        <tbody>
+          <tr><td>关于 Kivai</td><td>看版本、Tauri、WebView2 和系统信息，可以复制版本信息。</td></tr>
+          <tr><td>检查更新…</td><td>本版没有更新源，也不联网检查；打开后只会显示「已是最新版本」。</td></tr>
+          <tr><td>退出 Kivai</td><td>真正结束程序。</td></tr>
+        </tbody>
+      </table>
+
+      <h3 id="tb-components">3.4 组件、模块与工具</h3>
+      <p>深度设置已激活时，「帮助」「关于」后面会出现你放到标题栏上的组件、模块和工具。工具只画图标，点一下直接打开；模块和组件点开后是工具菜单。</p>
+      <p>标题栏里放的是<strong>加入那一刻的快照</strong>：之后在「管理组件」里改模块名或增删工具，不会自动回写标题栏。详细管理方法见 <a href="#ext-titlebar">7.10</a>。</p>
+      <p>0.1.1 起，全新安装会带一份默认标题栏：组件「工具」下是模块「通用」（主题、浏览器、终端），外加工具「MCP 配置」。升级、修复安装或卸载重装都不会自动重置。</p>
+
+      <h3 id="tb-more">3.5「···」菜单</h3>
+      <p>深度设置已激活时才有，位置在你自己加的组件/模块/工具后面。里面有两项：「管理组件」和「工具与插件」。</p>
+    </section>
+
+    <section id="sidebar">
+      <h2>4 侧边栏与工具栏</h2>
+
+      <h3 id="sb-sessions">4.1 新会话与会话列表</h3>
+      <p>点侧边栏顶部的「新会话」、对话区标题行最左边的「新建会话」图标，或按 <kbd>Ctrl</kbd>+<kbd>N</kbd> 建一条。当前选中了项目时，新会话会建在那个项目下；否则建一条未分组会话，使用设置里的全局工作目录。</p>
+      <p>未分组会话按日期分组，第一组叫「基础会话」，往下是「昨天」或具体日期。置顶的会话固定在最上面。会话名不再靠双击改，要改就从行尾的「···」里选。</p>
+      <p>对话区标题行右侧的「会话操作 ···」里有同一组三项（空白的新会话和已归档的只读会话不显示这个入口）。会话行的「···」菜单有三项：</p>
+      <ul>
+        <li><strong>置顶 / 取消置顶</strong>：把这条会话固定到列表最上面，再点一次取消。</li>
+        <li><strong>重命名</strong>：行内改名，<kbd>Enter</kbd> 或失焦保存，<kbd>Esc</kbd> 取消。</li>
+        <li><strong>删除</strong>：删除前会弹确认框。删除会连带删掉这段对话的消息；删掉当前会话后会打开剩下第一条，一条都不剩时会在当前项目下新建。</li>
+      </ul>
+      <p>归档项目里的会话可以打开查看，但顶部会标「归档项目 · 只读」，不能改名、删除或继续发送。</p>
+
+      <h3 id="sb-projects">4.2 项目区</h3>
+      <p>项目区只在深度设置已激活时出现。项目把几条会话绑到同一个目录上：项目会话的工作目录就是项目目录，不再看设置里的全局工作目录。</p>
+      <p>项目区顶部可以搜索项目名或目录，也可以切换视图：显示归档项目、隐藏归档项目、仅显示归档项目。项目行的 ＋ 是在这个项目下新建会话。</p>
+      <p>项目行的「···」里有这些项：</p>
+      <ul>
+        <li><strong>重命名</strong>：行内改名，<kbd>Enter</kbd> 或失焦保存。</li>
+        <li><strong>修改目录</strong>：只换目录，不改名字。</li>
+        <li><strong>子 Agent 应用</strong>：只在深度设置已激活时出现，用来选这个项目能用哪些子 Agent 定义；改的是项目与定义的关联，不复制定义本身。见 <a href="#adv-agents">13.3 子 Agent</a>。</li>
+        <li><strong>归档</strong>：项目和会话原样保留，但整个项目变成只读；磁盘文件不动。归档后没有「···」，要先「恢复为在建项目」才能删除。</li>
+        <li><strong>删除</strong>：项目、会话和全部消息一起删除，<strong>不可恢复</strong>；磁盘文件不动。删除前会弹确认框。</li>
+      </ul>
+      <p>项目目录被删除、改名或盘拔了时，项目名后面会标红字「目录失效」。</p>
+
+      <h3 id="sb-processes">4.3 工具进程</h3>
+      <p>有的工具会在主窗口里打开（比如终端、浏览器、主题），图标出现在左侧工具栏中段。点图标把主区域切到那个工具；切到别的会话或工具时它不会停。</p>
+      <p>要结束进程，先切到它，再点主区域顶部的 ×（「关闭这个工具进程」）。同时最多摆 4 个图标，再开就收进「+N」菜单里。</p>
+
+      <h3 id="sb-bottom">4.4 左侧工具栏</h3>
+      <p>最左边这条 44 像素宽的栏一直显示，不随侧边栏收起：</p>
+      <ul>
+        <li><strong>最上面</strong>：侧边栏开关，和 <kbd>Ctrl</kbd>+<kbd>B</kbd> 等效。</li>
+        <li><strong>中段</strong>：技能（深度设置已激活时）、子 Agent（深度设置已激活时），以及正在运行的内嵌工具进程。</li>
+        <li><strong>最下面</strong>：产出、记忆、扩展（深度设置已激活时）和设置。产出和记忆旁边的数字是条目数，为 0 时不显示。</li>
+      </ul>
+      <p>技能和子 Agent 按钮打开的是各自的管理视图，说明见 <a href="#adv-skills">13.1 技能</a> 和 <a href="#adv-agents">13.3 子 Agent</a>。</p>
+    </section>
+
+    <section id="chat">
+      <h2>5 对话区与输入框</h2>
+
+      <h3 id="chat-send">5.1 发消息、停止与统计</h3>
+      <p>输入内容后按 <kbd>Enter</kbd> 发送，<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行。生成中按 <kbd>Esc</kbd> 或点停止按钮中断；停止按钮只在生成或压缩时出现。</p>
+      <p>每一轮回复上方有一条<strong>过程头</strong>，默认收起，只显示当前状态：思考时是「正在思考…」，调用工具时写「正在读取 …」「正在运行 …」，等你确认时写「等你确认 · …」，运行中实时计时。完成后写「已完成，用时 …」，下面汇总这一轮的工具调用次数和模型请求轮数（「N 次工具调用 · M 轮」，第一轮省略轮数）；失败写「处理失败」，手动停止写「已停止」，这两种会强制展开、不能收起。点开过程头看到一条按真实顺序排列的时间线：思考、每一步工具和最终回答谁先谁后一目了然；连续几次同一类操作会合成一组，单独点一步可以看参数、完整输出、错误和改动对比。</p>
+      <p>停止和报错不再额外弹气泡或通知卡，状态和原因都在过程头里；需要更详细时展开看。余额不足、Key 无效这类发送前的操作错误会显示在输入框上方的错误卡里，点 × 才消失。</p>
+      <p>状态栏右侧的会话统计会显示「N 轮 · X tok/s」，点开能看到模型用时、工具调用用时、首 token 平均时间和输出速度。旁边的圆环是上下文用量，点开能看到对话消息、压缩摘要、系统提示词与工具、剩余空间各占多少。</p>
+
+      <h3 id="chat-files">5.2 图片与文件</h3>
+      <p>点「＋ → 文件」，或者把文件直接拖进窗口，也可以按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴。一条消息最多带 8 个附件，超出的不会加进来。</p>
+      <ul>
+        <li><strong>图片</strong>：PNG、JPEG、GIF、WebP、BMP；单张最大 20 MB。长边超过 1568 像素时会先缩小再交给模型。</li>
+        <li><strong>文本</strong>：常见编码的文本文件（UTF-8、GBK、Big5、Shift_JIS 等会自动识别），单个最大 2 MB；进入上下文最多 20 万字符，超出会截断并标「已截断」。</li>
+        <li><strong>文档</strong>：PDF、PPTX、DOCX 会在本机抽出文字再交给模型，最长同样截到 20 万字符；文本和文档附件需要深度设置已激活。</li>
+        <li>目录、二进制文件和空文件会被拒绝，并说明原因。</li>
+      </ul>
+      <p>附件条上可以点 × 移除；发送前检查一遍，附件会跟着这一条消息一起发出。</p>
+
+      <h3 id="chat-think">5.3 推理等级</h3>
+      <p>推理等级在输入框右下角，六档：Auto、Off、Minimal、Low、Medium、High。Auto 不干涉模型默认怎么想；Off 明确要求不输出推理；越往后推理越深。选择按会话记住。</p>
+      <p>只有当前接入点支持推理字段时才显示这个按钮：Ollama 原生、Anthropic Messages、OpenAI Responses 各有自己的字段；OpenAI 兼容接口只有在随包服务商目录里声明了思考开关时才支持。不支持的接入点整块不显示，不是置灰。</p>
+
+      <h3 id="chat-permission">5.4 权限档位</h3>
+      <p>输入框旁边显示当前档位，点开可以切换。权限是全局设置，所有会话共用；生成过程中不能改。</p>
+      <table>
+        <thead><tr><th>档位</th><th>能做什么</th></tr></thead>
+        <tbody>
+          <tr><td>仅可查看</td><td>只能看工作目录或项目目录里的文件；不能写、改、删、运行命令。</td></tr>
+          <tr><td>默认权限</td><td>工作目录内可读写、可打开应用；覆盖文件、终端、操作界面这类动作会先问你。</td></tr>
+          <tr><td>完全权限</td><td>跳过所有确认，可以操作整台电脑和 Kivai 浏览器工具。只有深度设置已激活时才能选；选择时要先勾选风险确认，再点「启用完全权限」。</td></tr>
+        </tbody>
+      </table>
+      <p>取消激活深度设置时，完全权限会自动降回默认权限。</p>
+
+      <h3 id="chat-context">5.5 上下文与压缩</h3>
+      <p>状态栏的圆环显示当前上下文用了多少。历史消息超过预算时，Kivai 会在发送前自动把较早的消息压缩成摘要；最近一段对话始终保留原文，保留多少按上下文预算算（约八分之一，至少保留一问一答），不是固定条数。工具输出另有自己的预算。</p>
+      <p>也可以手动输入 <code>/compress</code> 压缩、<code>/uncompress</code> 取消压缩。想指定摘要的侧重，写成 <code>/compress 保留接口约定和还没解决的问题</code> 这种形式，要求会附在摘要提示词后面。消息太少时不会压缩。每次压缩都会在对话里留下一条「以上 N 条已压缩」的边界，点一下可以看当时那份摘要；自动压缩、手动压缩和轮内压缩各有各的边界，原文仍在，只是发给模型时由摘要代替。</p>
+
+      <h3 id="chat-float">5.6 小对话浮窗</h3>
+      <p class="where">对话区标题行右侧的「在对话浮窗中打开」按钮</p>
+      <p>点它会把当前会话放进一个独立的小窗口（标题「Kivai 对话」，默认 380×580，可以拖边缘缩放，最小 300×360）。浮窗刚打开时默认置顶；它不出现在任务栏和 <kbd>Alt</kbd>+<kbd>Tab</kbd> 里，是 Kivai 自己的附属小窗。同一时间只有一个浮窗：已经开着时再从主窗口点一次，会把它叫到最前面、切到这次点的会话，并恢复为置顶。</p>
+      <p>浮窗标题行左边是<strong>窗口图钉</strong>和「新建会话」，右边是「退出对话浮窗」「在主窗口中打开」和「会话操作 ···」：</p>
+      <ul>
+        <li><strong>窗口图钉</strong>：切换这个浮窗是否始终置顶；只影响窗口，和会话的「置顶」是两回事。</li>
+        <li><strong>新建会话</strong>：和主窗口的新建会话是同一个入口。</li>
+        <li><strong>退出对话浮窗</strong>：只关掉浮窗，不打开或聚焦主窗口，也不改主窗口当前选中的会话。</li>
+        <li><strong>在主窗口中打开</strong>：关掉浮窗，叫回主窗口并切到浮窗正在看的这条会话。</li>
+        <li><strong>会话操作 ···</strong>：置顶 / 取消置顶、重命名、删除，和侧边栏里的菜单同一组功能；空白新会话和已归档只读会话不显示这个入口。</li>
+      </ul>
+      <p>浮窗是主对话的简化版：只显示消息、输入框、发送 / 停止和流式输出。输入框仍支持「＋」里的文件、项目、MCP 提示词、反馈和扩展创建，也有权限档位、语音输入和附件；<strong>没有</strong>模型选择器和推理等级（跟随主窗口里这条会话的设置），没有计划条和语音通话。需要工具确认时，确认框直接在浮窗里以紧凑样式弹出（从哪边发起就在哪边弹）；关闭浮窗或切换前如果还挂着确认框，会按「拒绝」处理并中断这一轮。</p>
+      <p>浮窗和主窗口共享同一条会话：不管在哪边发消息，两边的消息和生成过程都会同步显示；主窗口切到别的会话不会改变浮窗停在哪一条；主窗口的深浅色、外观、当前会话的模型、权限档位和深度设置的激活状态，浮窗都会跟着用。浮窗被删掉会话时，跟着主窗口换到剩下的会话。</p>
+      <div class="tip">主窗口点关闭收进托盘、或者最小化，都不影响浮窗；浮窗自己关掉也不会退出 Kivai。只有退出整个 Kivai 时浮窗才会一起关闭。浮窗里新建但还没说话的空白会话，在关掉浮窗后会按主窗口的规则收掉。</div>
+    </section>
+
+    <section id="settings">
+      <h2>6 设置</h2>
+      <p>从「帮助 → 设置」、左侧工具栏底部的「设置」或 <kbd>Ctrl</kbd>+<kbd>,</kbd> 打开。左边固定四个模块：通用设置、模型、联网设置、深度设置。</p>
+
+      <h3 id="set-general">6.1 通用设置</h3>
+      <p class="where">设置 → 通用设置</p>
+
+      <h4 id="set-general-appearance">6.1.1 外观与字号</h4>
+      <p><strong>外观</strong>有三项：深色、浅色、跟随系统。选「跟随系统」时，跟着 Windows 的深浅色走，系统切换时界面立即跟着换。</p>
+      <p>如果扩展工具应用过外观，这一块下面会多出一行「扩展外观 · 来源名」，右边有「恢复默认」。它只恢复 Kivai 自己的默认外观，不会关掉或删除那个工具。</p>
+      <p><strong>字号</strong>有四档：小（90%）、标准（100%）、大（110%）、特大（125%）。整个界面一起缩放，标题栏和侧栏也会跟着变，立即生效。</p>
+
+      <h4 id="set-general-workspace">6.1.2 工作目录</h4>
+      <p>AI 只能在这个目录里读写文件、跑命令。它属于基础功能，不需要激活深度设置。点「选择…」挑一个目录，已设置时还有「清除」。</p>
+      <p>没设目录时，AI 看不到任何文件——Kivai 不会替你默认一个，这是刻意的。目录被删除、改名或盘拔了时，会提示「目录打不开」，重新选一个。</p>
+      <p>挂在项目下的会话不看这里：它们的工作目录就是项目目录（在项目行的「··· → 修改目录」里改）。项目仍属于深度设置，深度设置未激活时那些会话不带本机工具。</p>
+
+      <h4 id="set-general-voice">6.1.3 语音输入</h4>
+      <p>这里只有一个开关：打开后，输入框才会出现话筒。识别结果只写进输入框，发不发由你自己点。标题旁的状态显示模型情况：可用 / 不可用，以及用的是本地插件还是云端模型。</p>
+      <p>点信息图标展开详情：里面有提示说明、当前模型和隐私说明，还有「配置」按钮。点「配置」跳到「模型 → 语音识别模型」并展开那张卡片，本地插件还是云端模型都在那里选择和授权。</p>
+
+      <h4 id="set-general-shortcuts">6.1.4 快捷键</h4>
+      <p>点「编辑快捷键」打开列表弹窗，可以按名称或当前键位搜索。点某一条开始录制：<kbd>Esc</kbd> 取消录制，<kbd>Backspace</kbd> 或 <kbd>Delete</kbd> 清空这一条（之后就不响应任何按键）。除 F1–F24 外，组合键必须带 <kbd>Ctrl</kbd> 或 <kbd>Alt</kbd>；和别的动作冲突时会提示，不会写入。每条可以单独恢复默认，也可以一键「全部恢复默认」。</p>
+      <p>有对话框开着时快捷键不生效。默认键位见 <a href="#keys">第 14 章</a>。</p>
+
+      <h4 id="set-general-data">6.1.5 数据目录与版本</h4>
+      <p>这里显示 Kivai 版本、数据目录；如果检测到本机 Ollama，还会显示它的位置。数据目录的说明见 <a href="#data">第 15 章</a>。</p>
+
+      <h3 id="set-models">6.2 模型</h3>
+      <p class="where">设置 → 模型</p>
+      <p>这一页管理模型服务商，以及提炼、图像、视频、配音、语音识别这些用途的模型。对话模型不在这里选，它按会话在输入框右下角的模型选择器里选（见 6.2.2）。</p>
+
+      <h4 id="set-models-endpoint">6.2.1 模型服务商</h4>
+      <p>点「添加模型服务商」，顶部先选一种方式：</p>
+      <ul>
+        <li><strong>第三方模型服务商</strong>：从随包目录里选一家，比如 DeepSeek、通义千问、Qwen Token Plan、火山引擎方舟、Agnes。地址和协议已经填好，一般只要填 API Key，再按需改「自定义设置」里的地址。</li>
+        <li><strong>自定义模型 API</strong>：自己填名称、地址、协议和 Key，适合自建网关或目录里没有的服务。</li>
+      </ul>
+      <p>协议有四档：OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Ollama 原生。目录里的服务商已经声明好协议，不用自己判断。</p>
+      <p>「模型目录」列出这个服务商能用的模型名。点「获取模型」会向服务商拉一次列表（这一步不需要 Key），也可以手动添加。自定义 API 会顺手读 <code>/v1/models</code>，服务商额外报的上下文长度和输出上限也会带进来。获取模型只是把候选名拉下来，不会自动探测哪个模型真能用。</p>
+      <p>保存后配置写进 <code>models.yml</code>。目录以后下架某个服务商，不影响已经保存的配置。新建时如果撞上已有 id，后端会拒绝覆盖；编辑时 Key 留空表示保留原来的 Key。</p>
+      <p>千问云要带完整路径 <code>https://dashscope.aliyuncs.com/compatible-mode/v1</code>，只写域名会 404。本机 Ollama 一般填 <code>http://127.0.0.1:11434</code>。</p>
+
+      <h4 id="set-models-chat">6.2.2 对话模型</h4>
+      <p>对话模型按会话选：回到对话，点输入框右下角的模型选择器。切换只影响当前会话，生成过程中不能切。它对任何模型都不做类型过滤，但想让它读写文件、跑命令、调工具，就要选支持工具调用的模型——不能调工具的模型只会陪聊。</p>
+      <p>新会话沿用上一次的选择；会话自己有记录时，以会话为准。接入点被删除后，选择器会显示「未配置」，重新选一个即可。</p>
+
+      <h4 id="set-models-media">6.2.3 图像、视频、配音与语音识别模型</h4>
+      <ul>
+        <li><strong>图像模型</strong>：对话里要画图或改图时，对话模型会调用它；每次生成前都会确认。不设置就不会生成。</li>
+        <li><strong>视频模型</strong>：文生视频或按提示词做图生视频，每次生成前都会确认。</li>
+        <li><strong>配音模型</strong>：文字合成语音（TTS）。配音提供方可以是云端模型，也可以是本地配音插件——本地插件在「扩展 → 插件」安装并授权 <code>voice.output</code>，要求深度设置已激活；模型文本前端和推理都在本机完成，文本不出网。云端和本地插件可以同时存在。卡片里「当前音色」按提供方分组列出各提供方自带音色和「其他」里保存的角色音色：选自带音色或手填云端 voice 参数时跟随当前提供方；选某个角色条目时固定用该条目所属的提供方和音色。点「其他」按提供方分组维护「角色名 → 音色」（云端手填 voice 参数，本地从插件音色里选）。插件清单声明了 <code>tts.voiceClone</code> 时，本地提供方那里还有「克隆音色」入口：可以导入一段参考 WAV（48 kHz 立体声 16-bit PCM，不超过 64 MiB）、给克隆音色改名或删除；文件存在插件包的 <code>voices/</code> 目录里，移除插件不会删除，重新添加插件后仍在，内置音色只读。当前音色行后面有试听图标（全界面唯一一处试听），鼠标移上去会提示；点它用当前音色真实合成固定一句并在这里播放，不保存到媒体目录，绑定角色时念角色名，否则念「Kivai」。云端会消耗服务商额度；本地插件不上传、不出网，只输出 WAV，语速支持看引擎（Matcha 支持，MOSS-TTS-Nano 不支持）：Matcha 输出 16 kHz 单声道 WAV，MOSS-TTS-Nano 输出 48 kHz 立体声 WAV（内置音色来自插件的提示清单，自定义音色的参考音频要求 48 kHz 立体声 16-bit PCM WAV），MOSS-TTS-Nano 闲置约 5 分钟后会自动卸载释放内存。工具 <code>kivai_generate_speech</code> 用 <code>role</code> 匹配角色名、<code>provider</code> 选提供方、<code>voice</code> 选音色 id 或云端参数；不传就用当前音色，一次只用一种提供方，同一段多角色配音可以按角色混用云端和本地。云端 OpenAI 兼容接口单次最多 2000 字，百炼 / Token Plan 原生接口单次最多 600 字；旧 TTS 模型只返回 WAV、不支持语速，Qwen-Audio TTS（如 qwen-audio-3.0-tts-plus）支持 mp3/wav 和 0.5–2.0 的语速；超了要分段生成。</li>
+        <li><strong>语音识别模型</strong>：语音识别用哪个模型在这里选——本地语音识别插件（在「扩展 → 插件」安装并授权 <code>voice.input</code>，要求深度设置已激活）和云端语音转写；实时模型边说边出字，文件式模型停止后整段上传一次。卡片只负责选模型，语音输入开关本身在「通用设置 → 语音输入」。</li>
+        <li><strong>文字识别/视觉模型</strong>：扫描页和图片识字用。本机识别包在「扩展」安装并授权 <code>ocr.text</code>，云端视觉模型在卡片里选；没有开关，配了哪个就用哪个，本机优先，也可以点「使用这个」显式切换。卡片里还有「刷新插件」和「测试识别」。</li>
+      </ul>
+      <p>云端配音和语音识别只从 OpenAI 兼容的接入点里选模型。图像和视频可以点「显示全部」看不像对应类型的模型；配音和语音识别不提供这一项，但允许手动输入列表里没有的模型名，手动填的会标「未验证」。</p>
+      <p>配好语音识别或配音模型后，卡片里还会出现「接口协议」下拉框（自动 / OpenAI 兼容 / DashScope 原生），两边分开保存。阿里云百炼的兼容模式没有 /audio/speech 和 /audio/transcriptions，选「自动」会按 aliyuncs.com / qianwenaiapi.com（Token Plan）域名认成 DashScope 原生；其他接入点仍走 OpenAI 兼容。语音识别卡片的「测试」会用一段内置短语音发一次真实识别请求，验证接入点、模型和协议是否配通。配音卡片没有单独的测试按钮，用当前音色旁的试听图标合成固定一句并内嵌播放（会消耗服务商额度，本地插件不出网）。</p>
+
+      <h3 id="set-web">6.3 联网设置</h3>
+      <p class="where">设置 → 联网设置</p>
+
+      <h4 id="set-web-switch">6.3.1 联网开关</h4>
+      <p>打开后，允许 AI 为了答好一句话去网上查资料。查不查由它判断，不是每句都查。关掉之后，从下一句话起一个网络请求都不发，下面配好的来源也不会被调用。</p>
+
+      <h4 id="set-web-sources">6.3.2 搜索与抓取来源</h4>
+      <ul>
+        <li><strong>搜索来源</strong>：给出标题、网址和摘要。</li>
+        <li><strong>抓取来源</strong>：打开搜索给出的网址，读回正文。它只抓单页，不跟链接，不会整站爬取。</li>
+      </ul>
+      <p>两个槽位可以来自不同服务商。内置的 Bing 搜索和直连抓取不需要配置；其余服务商要填 Key 或地址。只有搜索能力的服务商只会出现在搜索栏，只有抓取能力的只会出现在抓取栏。</p>
+
+      <h4 id="set-web-providers">6.3.3 服务商</h4>
+      <p>「服务商」区域只列云端和自建服务；内置 Bing 和内置直连不在这里出现。点「配置」填写服务地址、API Key 或借用某个接入点的 Key，保存后就能在上面选它。</p>
+      <p>配置窗口里有「测试搜索」或「测试抓取」，会真发一次请求，可能产生费用。点「重置」会删除已保存的 Key 和服务地址，需要再点一次确认；正被用作联网来源时，槽位会变成「不可用」。</p>
+      <p>自定义服务商可以自己写请求模板：请求方式、地址、请求头、请求体，以及返回 JSON 的字段路径。占位符只有 <code>${key}</code>、<code>${query}</code>、<code>${url}</code>，地址域名部分必须固定。</p>
+
+      <h4 id="set-web-extractor">6.3.4 提炼模型</h4>
+      <p>可选。查回来的网页先交给它压成要点，再交给对话模型，能省上下文。没设置时，这一步直接由对话模型完成。已设置时可以点「改回默认（用对话模型）」。</p>
+
+      <h3 id="set-deep">6.4 深度设置</h3>
+      <p class="where">设置 → 深度设置</p>
+
+      <h4 id="set-deep-ai">6.4.1 深度设置总开关</h4>
+      <p>默认未激活。标题「深度设置」右边是状态小字和一把钥匙，状态写着「未激活」或「已激活」；点钥匙切换，提示分别是「激活深度设置」和「取消激活，回到未激活」。激活后才会出现项目、深度记忆、梦境、扩展（工具、插件）和 MCP，工具按需加载、任务并行、Embedding 这些设置项也会显示出来。</p>
+      <p>它和「通用设置 → 工作目录」是两层：工作目录属于基础功能，设好之后，未分组会话即使深度设置未激活也能用本机文件和命令；项目会话则整体跟着深度设置的激活状态走。取消激活深度设置等于把深度能力整体封存，和只关梦境不是一回事（见 11.4）。</p>
+
+      <h4 id="set-deep-dream">6.4.2 梦境</h4>
+      <p>只在深度设置已激活时显示。梦境在后台把日常记忆沉淀为长期记忆：经历沉淀成片段，模型认定的事实沉淀成长期事实；它同时维护已有长期记忆（隐藏，不显示也改不了）。关闭梦境只停止更新，<strong>记忆还在</strong>；梦境关着时长期记忆只读，事实和片段都不会被修改或删除，新认定的事实先留在日常记忆里，重新打开梦境后再晋升。梦境关着时，面板里删除已晋升的日常条目也不会连带删除长期记忆（见 8.1）。梦境的合并与淘汰直接生效、不能回退。要连对话也不用，就取消激活深度设置。</p>
+
+      <h4 id="set-deep-embedding">6.4.3 Embedding（记忆向量）</h4>
+      <p>梦境和深度召回要用它。默认使用内置向量模型，也可以连接 Ollama 或 OpenAI 兼容服务。默认模型不可用时，梦境暂停，深度召回降级成关键词匹配。</p>
+      <p>保存自定义配置或恢复默认会删除已有的记忆向量索引，但<strong>记忆正文不会删除</strong>；之后后台会按新模型分批重算。这里还能看到待处理的日常记忆、还没写进深度的操作条数、深度记忆数和上次成功梦境的时间；有旧日常记忆没处理时可以点「开始回填」。</p>
+
+      <h4 id="set-deep-lazy">6.4.4 工具按需加载</h4>
+      <p>一个开关，打开后再选「自动」或「完全」。它只改变发给模型哪些工具说明，不改变权限：关闭时所有工具说明始终全部带上；开启 · 自动（默认）时，工具说明超过上下文的 10% 或工具数到 20，就只常驻常用工具，其余用到再加载；开启 · 完全时始终按需加载。</p>
+
+      <h4 id="set-deep-parallel">6.4.5 任务并行</h4>
+      <p>默认关着，关着时同时只跑一轮，和以前完全一样。打开后，同一工作目录的会话排队（未分组会话共用「通用设置」里那个工作目录，没有可用目录的也归在同一组），不同目录的会话可以同时生成；上限是所有会话加起来的同时生成数，不是每个目录各一份。</p>
+      <p>并行上限在详情里点「设置…」修改，范围 2–8，默认 3。开关关着时也能预设，但不生效。调低上限或关掉开关都不会打断已经在跑的轮次，只影响新轮次。</p>
+
+      <h4 id="set-deep-mcp">6.4.6 外部工具（MCP）</h4>
+      <p>这一块只有说明和配置文件路径，没有开关。云端服务器在内置的「MCP 配置」工具窗口里管理，每台有自己的开关；本地服务器做成插件。详细说明见 <a href="#ext-mcp">7.7</a>。</p>
+
+    </section>
+
+    <section id="extensions">
+      <h2>7 扩展</h2>
+      <p>扩展是给 Kivai 增加能力的包，深度设置未激活时不可用：扩展面板入口不显示，扩展动作也不会加载。</p>
+
+      <h3 id="ext-panel">7.1 扩展面板</h3>
+      <p class="where">左侧工具栏底部「扩展」，或 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></p>
+      <p>面板有两个页签：「工具」和「插件」。每个页签下固定两个大区：「开元」是随 Kivai 安装的包，「自建」是你或 AI 写的包。四个大区默认都收起。</p>
+      <ul>
+        <li><strong>搜索</strong>只匹配模块名、直接放在分类下的扩展名和模块成员；不会搜「开元 / 自建」这两个分类名。</li>
+        <li><strong>模块</strong>可以展开收起。用户模块可以改名、往里添加、移除；固定模块「MCP（自建）」不能改名或删除。</li>
+        <li><strong>工具卡片</strong>双击打开；<strong>插件卡片</strong>用开关打开或关闭，单击不会动作。</li>
+        <li>卡片上的「详情」展开后能看到描述、运行状态和能力，下面是动作列表（有动作的包）；「权限放行」插件另显示自动放行范围，已放进标题栏的工具会注明，自建包显示文件路径。</li>
+        <li>自建包可以拖动排序；拖进模块就变成模块成员，拖回分类下就出来。内置包的模块归属固定，不能移动。</li>
+        <li>自建区标题行的「＋」可以新增工具、插件或模块。移除是两步确认，只解除面板里的关联，<strong>不会删磁盘文件</strong>。</li>
+      </ul>
+      <p>开元包只读：不能新增、移动、改名、排序或移除，模块归属由发布方决定。开元不是更高级，自建也不是二等公民；两者用同一套能力、授权和确认规则。</p>
+
+      <h3 id="ext-diff">7.2 工具与插件的区别</h3>
+      <table>
+        <thead><tr><th></th><th>工具</th><th>插件</th></tr></thead>
+        <tbody>
+          <tr><td>有没有界面</td><td>有：独立窗口，或嵌在主窗口里</td><td>没有</td></tr>
+          <tr><td>怎么用</td><td>双击卡片打开</td><td>用卡片上的开关打开或关闭</td></tr>
+          <tr><td>能不能放标题栏</td><td>能</td><td>不能</td></tr>
+          <tr><td>适合什么</td><td>需要你看着、点着操作的事</td><td>在背后替 AI 多做一件事</td></tr>
+        </tbody>
+      </table>
+      <p>插件可以没有动作，只开放一条宿主能力（比如确认策略），或者只声明一台本地 MCP 服务器。开关打开后，它的动作或服务器在下一轮才生效。</p>
+
+      <h3 id="ext-terminal">7.3 终端</h3>
+      <p class="where">扩展 → 工具 → 开元工具 → 通用 → 终端，或标题栏里的「终端」</p>
+      <p>终端是 Kivai 自己画的 PowerShell / cmd 窗口，能做删除、移动、安装、改系统设置、管道和重定向。每个工具进程最多 8 个终端标签页。</p>
+      <ul>
+        <li>每条命令都是新进程，<code>cd</code> 不会带到下一条；起始目录只是起点，不是沙箱。</li>
+        <li>关闭标签页会杀掉这个标签页里的进程树。</li>
+        <li>终端不主动提权；需要管理员权限的命令由系统弹 UAC 或直接失败。</li>
+        <li>未分组会话从设置里的工作目录启动；项目会话在深度设置已激活时从项目目录启动。</li>
+      </ul>
+      <p>这是你亲手操作的终端，模型看不到也驱动不了；模型执行命令是另一条路，见 <a href="#ai-shell">12.3</a>。</p>
+
+      <h3 id="ext-browser">7.4 浏览器</h3>
+      <p class="where">扩展 → 工具 → 开元工具 → 通用 → 浏览器，或标题栏里的「浏览器」</p>
+      <p>浏览器是 Kivai 自带的一个网页工具：标签页、地址栏、前进后退都由 Kivai 画，网页本身由系统浏览器引擎渲染，登录状态会自动保存。一个进程最多开 12 个标签页。</p>
+      <ul>
+        <li>地址栏没写协议时会自动补 <code>https://</code>；只接受 http / https 地址，本地文件只有随包的操作文档是例外。</li>
+        <li>地址没变或为空时点「前往」是刷新当前页。</li>
+        <li>右上角的 ↗ 用系统默认浏览器打开当前页，普通网页和操作文档都可以。</li>
+        <li>网页里通过 <code>window.open</code> / <code>target="_blank"</code> 弹出的新页面，会在同一个浏览器工具里新开标签页；只接受 http / https，标签已满 12 个时静默忽略。</li>
+      </ul>
+      <p>这个浏览器默认只由你亲手操作。模型只能在本轮用户明确要求查看页面（提到浏览器/网页/页面或贴了网址，并带有看、读、总结等动作词）时读取当前页；只有完全权限下，它才能按你的指令打开地址、切换或关闭标签。它不能点网页、不能输入、不能执行脚本。</p>
+      <p>标题栏「帮助 → 操作文档」就是用这个浏览器打开的：它会新建（或复用空白）标签，加载随安装包附带的这份说明书。</p>
+
+      <h3 id="ext-theme">7.5 主题</h3>
+      <p class="where">扩展 → 工具 → 开元工具 → 通用 → 主题，或标题栏里的「主题」</p>
+      <p>主题工具改的是 Kivai 界面本身：背景图、三项浓度和字体。<strong>没有「应用」「取消」按钮，改动直接保存</strong>。</p>
+      <ul>
+        <li><strong>背景图</strong>：点「选择图片…」换图，选完就上传并生效；图片会自动压到合适大小。「移除背景图」立即生效，磁盘上不留多余文件。</li>
+        <li><strong>适配方式</strong>：铺满裁切、完整显示、居中原始尺寸、平铺，选中即保存。</li>
+        <li><strong>浓度</strong>：背景不透明度、遮罩浓度、面板底色三个滑块。拖动时主窗口实时预览，<strong>松手才保存</strong>；「默认」按钮把三项恢复到默认值并保存。</li>
+        <li><strong>字体</strong>：下拉里按「中文字体 / 西文与界面字体 / 等宽字体」分组，只列本机真的装了的字体；选「系统默认（不指定）」就回到 Kivai 自己的界面字体。选中即保存，下方会显示预览和「本机有没有这个字体」的提示。</li>
+        <li><strong>恢复默认</strong>：恢复 Kivai 的默认外观，<strong>背景图也一起清掉</strong>。</li>
+      </ul>
+      <p>关掉主题工具不会回退已保存的改动。想撤销，就在工具里恢复默认，或到「设置 → 通用设置 → 外观」点扩展外观旁边的「恢复默认」。</p>
+
+      <h3 id="ext-plugins">7.6 插件</h3>
+      <p>插件没有界面，开关在卡片上。打开后，它的动作从下一轮开始出现在模型可用的工具里；关掉后下一轮不再提供。卡片的「详情」里能看到运行状态、能力，下面是动作列表（如有）；「权限放行」插件另显示自动放行范围。</p>
+      <p>内置插件目前有两个：「权限放行」用来配置自动放行策略，见 <a href="#deep-policy">11.3</a>；「本机 Agent 中转」默认关着，打开后在本机回环地址上开一个 MCP 中转，让 WorkBuddy 这类其他 Agent 应用主动来领任务、交回结果。Kivai 只负责派活、按预计时间催问、收结果，不管控对方的权限、文件或执行；关掉插件即停止监听，还没交回的结果作废；Kivai 退出但插件仍开着时，结果保留到下次启动再投递。本地 MCP 服务器也是以插件形式存在的。</p>
+      <p>三个可选的本地模型插件以 Release 附件单独提供：<code>ocr-pack.zip</code>（本地文字识别）、<code>voice-pack.zip</code>（本地语音识别）、<code>tts-pack.zip</code>（本地配音）。它们是独立外部扩展包，不随 Kivai 安装包或源码仓库发布，版本和发布与 Kivai 本体分开；下载解压后按包内 README 安装，装进 Kivai 后同样是「自建插件」，可以按上面的方式添加或移除。</p>
+
+      <h3 id="ext-mcp">7.7 MCP</h3>
+      <p>MCP 是给 AI 增加外部工具的通用方式。Kivai 里分两种：本地服务器和云端服务器。</p>
+
+      <h4 id="ext-mcp-local">7.7.1 本地服务器</h4>
+      <p>本地服务器一律做成插件：一个插件声明一台服务器，一张卡就是一台。安装入口有两个：</p>
+      <ul>
+        <li>「扩展 → 插件 → 自建插件 → MCP（自建）」模块行右侧「···」→「添加 MCP 插件」；这里只收声明了 MCP 的插件包。</li>
+        <li>自建插件区的「＋ → 新增插件」；MCP 插件装好后会自动放进「MCP（自建）」。也可以用 <code>/ep</code> 让 AI 写一个。</li>
+      </ul>
+      <p>卡片上的开关就是这台服务器的开关，打开后深度设置在下一轮才会启动它。第一次启用会先问一次；启动命令或位置变了会再问。插件声明的环境变量在「MCP 配置」窗口里填。</p>
+      <p>「MCP（自建）」是固定模块，不能改名、删除或排序；里面的卡片也不能拖出去。</p>
+
+      <h4 id="ext-mcp-remote">7.7.2 云端服务器</h4>
+      <p class="where">扩展 → 工具 → 开元工具 → MCP → MCP 配置</p>
+      <p>MCP 配置窗口管云端 HTTP 服务器。点「添加云端服务器」，填名字、服务器地址和请求头；请求头里可以写 <code>${变量名}</code>，从进程环境变量取值。保存后可以「测试连接」「编辑」「删除」。云端只支持 Streamable HTTP，本地 stdio 服务器请做成插件。</p>
+      <p>每张服务器卡片右上角有自己的启停开关：关掉后深度设置在下一轮不再连它。没有统一的总开关。删除服务器时，如果它已经有放行规则，可以勾选一并删除。</p>
+
+      <h4 id="ext-mcp-switch">7.7.3 服务器开关与提示词</h4>
+      <p>每台服务器都有自己的开关：云端在「MCP 配置」窗口的卡片上，本地在插件卡上，没有另外的总开关。深度设置已激活时，输入框的「＋ → 添加 → MCP 提示词」才会出现：先列出已启用的服务器，点开某台才读取它的提示词；选中的文字会插入输入框，不会自动发送。</p>
+
+      <h3 id="ext-auth">7.8 能力授权</h3>
+      <p>扩展第一次使用某项能力时，会弹出「扩展能力」框，逐项说明并请你勾选。可以选「一直有效」或「仅本次运行」；一项都不勾就保存不了，因为这个扩展什么也做不了。</p>
+      <p>授权跟着清单走：扩展的清单改一次，旧授权整体作废，需要重新确认。授权只决定「能不能」，每次执行时问不问，仍由确认策略和工具自己的判据决定。</p>
+
+      <h3 id="ext-author">7.9 让 AI 写扩展</h3>
+      <p>输入 <code>/et 需求</code> 让 AI 写一个工具，输入 <code>/ep 需求</code> 让 AI 写一个插件；也可以用输入框的「＋ → 扩展 → 工具 / 插件」进入创作模式。只输入命令本身时，输入框上方会出现「@新建工具」或「@新建插件」标记，接着写需求再发送。</p>
+      <p>这需要深度设置已激活，并且有一个能打开的工作目录。生成过程中写文件照常逐次确认。工具落在全局扩展目录 <code>%APPDATA%\com.kivai.app\extensions\ExtensionTool\包名</code>，插件落在 <code>…\extensions\ExtensionPlugin\包名</code>（与 <code>kivai.db</code> 同级）；完成后出现在「自建」区。</p>
+
+      <h3 id="ext-titlebar">7.10 标题栏组件管理</h3>
+      <p class="where">深度设置已激活时，标题栏「··· → 管理组件」</p>
+      <p>左栏是标题栏结构：组件只是分组，模块和工具可以直接放在根上。组件名和标题栏里的模块快照名可以改；同层可以上移、下移、删除，也可以新建组件。右栏「添加到」可以选标题栏根、某个组件或某个模块，再搜索并添加模块或工具。</p>
+      <p>所有改动即时生效，没有「保存」。标题栏上的模块是加入时的快照；插件永远不会出现在这里。点「恢复默认」会先弹确认，然后换成随安装包的默认布局：组件「工具」下的模块「通用」（主题 / 浏览器 / 终端），外加工具「MCP 配置」。扩展包本身和扩展面板都不受影响。</p>
+      <p>也可以直接从扩展面板把工具或工具模块拖到标题栏，拖放时会显示插入位置。只能放在根层，不能塞进已有组件或模块里。</p>
+    </section>
+
+    <section id="memory">
+      <h2>8 记忆与梦境</h2>
+
+      <h3 id="mem-panel">8.1 记忆面板</h3>
+      <p class="where">左侧工具栏底部「记忆」，或 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd></p>
+      <p>记忆面板显示你在对话里提到的稳定信息，以及被你当场纠正过的说法。它不分会话，所有会话共用一份。</p>
+      <ul>
+        <li><strong>已更正</strong>：这条是你当场纠正过的，内容已经按你的说法改过，优先级更高。</li>
+        <li><strong>工作目录</strong>：这条提到的路径或文件名，是工具真的看过的。</li>
+        <li><strong>×N / N 会话</strong>：被重复提到的次数、来自几个不同会话。</li>
+      </ul>
+      <p>模型认定的稳定事实也会以普通日常条目出现在这里，和经历一样可以改、可以删。双击一条，或点行尾的铅笔，可以直接改；已经进入长期记忆的条目改完后会同步过去，长期记忆不会变成一份旧说法。</p>
+      <p>删除是行尾的垃圾桶，<strong>点了立即生效，没有回收站</strong>。删除一条已经进入长期记忆的条目时：深度设置已激活且梦境开着时，长期记忆里由它沉淀出的条目会一并删除（即使还有别的日常条目指向同一条长期记忆）；深度设置未激活或梦境关着时，只删日常这一条，长期记忆不动。也可以点搜索框右边的批量清理图标：面板下方出现操作栏，勾选一条或多条日常记忆后点「清理」，会再确认一次才删除。左侧「全部」只勾当前显示出来的条目（有搜索词时就是搜索结果），后面的小字显示已选条数；点「取消」或再点一次图标回到原来的界面。批量清理按每条自己的规则处理，不会另外弹窗。</p>
+      <p>同一件事被反复提到时，正文会合并成更完整的说法，而不只是加一个计数；合并后的条目会重新进入梦境处理。</p>
+      <p>面板顶部有「上次整理」的回执，点详情能看到整理时间、新增和更正了几条。搜索框可以按关键词过滤。</p>
+
+      <h3 id="mem-cleanup">8.2 自动整理与清理</h3>
+      <p>每轮对话结束后会自动整理一次。日常记忆按面板上的「记忆依赖」清理：弱、中等、强分别对应保留 7 天、15 天、60 天，系统每天检查一次。清理只碰已经处理过、又超过档位的条目；在「记忆说明」里可以「看删了什么」，回看被删的内容。</p>
+
+      <h3 id="mem-dream">8.3 梦境与 Embedding</h3>
+      <p>长期记忆都由梦境沉淀，触发规则不同：</p>
+      <ul>
+        <li><strong>模型当场认定的稳定事实</strong>：先作为普通日常条目留下，面板可见可改，和其余日常一起攒进梦境，沉淀成长期事实。</li>
+        <li><strong>对已有长期条目的更正、删除、再次确认</strong>：深度设置已激活且梦境开着时，每轮整理后立即处理，不等批次；梦境关着时不接受，等重新打开后再处理。</li>
+        <li><strong>其余日常记忆</strong>：攒够 30 条才由梦境批量沉淀成长片段。你直接更正一条已经被沉淀的日常记忆时，会立即触发一次梦境传播，不必等 30 条。</li>
+      </ul>
+      <p>「攒够 30 条」只统计<strong>没有</strong>上述操作标记的普通日常，带标记的条目不会占用这个名额。长期条目分「事实」和「片段」两种，都由梦境按类别分别沉淀；对两者的更正逻辑相同，只是事实原地改写，片段会生成一条新片段取代旧片段（旧片段过一段时间才清理）。长期条目本身是隐藏的，不直接显示；日常面板里改/删它们的来源条目会按 8.1 的规则同步过来。梦境开关在「深度设置」里。</p>
+      <div class="note">关掉梦境只停止更新，记忆还在；关着时长期记忆只读，不会新增、修改或删除。要连对话也不用，就取消激活深度设置。梦境产生的合并与淘汰直接生效，不能回退。Embedding 不可用时梦境会暂停。</div>
+    </section>
+
+    <section id="output">
+      <h2>9 产出</h2>
+      <p class="where">左侧工具栏底部「产出」</p>
+      <p>所有会话的成果都汇总在「产出」面板里，共用一个列表。只有 AI 明确登记过的成果会进来：写好的文档、生成或处理过的图片、整理过的目录；它只是读来参考的文件不会出现。会话删除或 <code>/clear</code> 之后，已有记录仍然保留。</p>
+      <p>聊天里的结果区也只显示登记过的交付物：视频、配音是模型标了「交付」的成品，中间稿和重试稿只留在工具记录里；同一轮内容太多时结果区会折叠，点「展开全部」看全。工具记录右侧的定位图标可以直接打开文件所在文件夹并选中文件。</p>
+      <ul>
+        <li>点标题或外链图标：文件用默认程序打开，文件夹直接打开。</li>
+        <li>文件夹图标：「在文件夹中显示」。</li>
+        <li>「回到对话」：跳到做出它的那一轮。</li>
+        <li>垃圾桶：移除这一条记录，要连点两次确认；只删记录，<strong>不删磁盘文件</strong>。</li>
+      </ul>
+      <p>文件被移动或删除后，这一行会变灰并标「不在了」，点标题会提示找不到文件；「在文件夹中显示」仍然可用。</p>
+    </section>
+
+    <section id="voice">
+      <h2>10 语音输入</h2>
+      <p>先在「设置 → 通用设置 → 语音输入」打开开关，输入框才会出现话筒。识别结果只放进输入框，不会自动发送；说错了可以先改再发。</p>
+      <ul>
+        <li><strong>本地语音</strong>：由本机语音插件识别；插件在扩展面板安装，要求深度设置已激活，第一次使用还要授权 <code>voice.input</code>。</li>
+        <li><strong>云端语音</strong>：在「模型 → 语音识别模型」卡片里选模型，可以选接口协议并点「测试」；本地和云端提供方都在那张卡片里切换（「使用这个」）。通用设置里语音输入详情的「配置」按钮会直接跳到并展开那张卡片。</li>
+      </ul>
+      <p>录音最长 30 秒。录音只在内存里，不落盘；云端语音会把这段音频发给对应的服务商。</p>
+    </section>
+
+    <section id="deep">
+      <h2>11 深度设置与安全确认</h2>
+
+      <h3 id="deep-gates">11.1 三道关</h3>
+      <p>所有能改变电脑的操作都要过三道关，顺序固定：</p>
+      <ol>
+        <li><strong>开关</strong>：深度设置是否已激活，或对应的功能开关是否已打开。</li>
+        <li><strong>工作目录</strong>：这件事是不是发生在他被允许的目录里。</li>
+        <li><strong>确认</strong>：需要问你的动作，会弹出确认框。</li>
+      </ol>
+      <div class="tip">新建文件不弹确认；覆盖或修改已有文件会弹，并先备份旧内容。命令按程序放行，终端按起始目录放行，界面操作按窗口放行；这些放行都只在本轮有效。</div>
+
+      <h3 id="deep-confirm">11.2 确认框与「本轮全部允许」</h3>
+      <p>需要确认的动作会弹框，通常有「拒绝」「允许这一次」，以及按范围放行的按钮（比如「本轮都允许这个程序」「本轮都允许这个目录」「本轮都允许操作这个窗口」）。确认框等你最多 5 分钟；拒绝、超时或关掉都按拒绝处理，不会默认放行。从对话浮窗发起的这一轮，确认框会在浮窗里用紧凑样式弹出；关掉浮窗时还挂着的确认按拒绝处理。</p>
+      <p>「本轮全部允许」是更宽的一档：点下之后，<strong>本轮剩下的所有确认都不再逐条问</strong>，状态栏会出现红色标记，可以随时「收回」。你发出下一句话时，这个标记自动清零。已经执行完的动作收不回。</p>
+      <p>MCP 工具多一个「总是允许这个工具」，会写进 MCP 配置，跨轮生效；其余放行都只在本轮有效。</p>
+
+      <h3 id="deep-policy">11.3 自动放行策略</h3>
+      <p>内置的「权限放行」插件可以在授权后，按策略自动放行一部分确认。它有 8 档：改文件、跑程序、终端、操作界面、调用 MCP 工具、扩展写文件、扩展发网络请求、扩展跑程序。授权时终端默认不勾，风险最高。</p>
+      <p>状态栏会显示「自动放行 N 项」，可以点「暂停」；暂停状态重启后仍然保留，再点「恢复」继续。策略只决定「问不问」，不会扩大任何能力边界：目录外、没授权、开关没开的事情，策略也放不了。每次自动放行都会留一条审计记录。</p>
+
+      <h3 id="deep-off">11.4 深度设置未激活时</h3>
+      <ul>
+        <li>项目不可用，项目会话不再携带本机工具。</li>
+        <li>扩展（工具、插件）不可用，也不再读取 MCP 配置、不启动 MCP 服务器。</li>
+        <li>深度记忆不参与对话，也不跑梦境；日常记忆照常记录，新认定的事实先留在日常记忆里，这一轮不再接受对长期条目的修改或删除。关闭前还没处理完的长期操作，会等重新打开后再处理。</li>
+        <li>技能和子 Agent 不可用：左侧工具栏的入口消失，模型也不再收到技能索引和子 Agent 定义。已经写在磁盘上的技能文件不动。</li>
+        <li>计划不再注入对话，状态栏的计划条和任务看板入口一起消失；已有计划、任务记录都还在，重新打开后回来。</li>
+        <li>工具记录照常显示，不会隐藏。</li>
+        <li>完全权限会降回默认权限。</li>
+        <li>未分组会话只要设了工作目录，本机文件、命令、终端、界面操作仍然可用。</li>
+      </ul>
+    </section>
+
+    <section id="abilities">
+      <h2>12 AI 能做的事</h2>
+      <p>这一章讲模型自己能动手做哪些事。需要工具调用的能力，只在模型支持工具调用时可用。</p>
+
+      <h3 id="ai-files">12.1 文件</h3>
+      <p>可以列目录、读文件、搜文件、新建、覆盖和精确修改。默认权限和仅可查看限制在工作目录（项目会话是项目目录）；完全权限可以读工作目录以外的位置。</p>
+      <ul>
+        <li>读文本文件时单次最多返回 256 KB；二进制文件会被拒绝，非 UTF-8 文本按有损转换。一次还能用 <code>paths</code> 读最多 8 个文件，每个默认 300 行，总输出到预算就停。</li>
+        <li>一次写入最多 64 KB，只收 UTF-8 文本；大文件要分几段写。不会自动创建目录。</li>
+        <li>新建文件不弹确认；覆盖或修改已有文件会弹，并先把旧内容备份到数据目录的 <code>backups\</code>。备份失败就不写。</li>
+        <li>精确修改会先核对文件在读取后有没有被改过，变了就拒绝；同一个文件里的多处改动可以放进 <code>edits</code> 数组一次提交。</li>
+      </ul>
+
+      <h3 id="ai-command">12.2 命令</h3>
+      <p>命令是逐个参数传入的，不经过命令行解释器，所以管道、重定向、<code>&amp;&amp;</code>、通配符这类写法不生效。程序只能给裸名字，不能给路径、命令行宿主或脚本。</p>
+      <p>免确认的名单只有：</p>
+      <ul>
+        <li><code>git status</code>、<code>git diff</code>、<code>git log</code>、<code>git show</code></li>
+      </ul>
+      <p><code>cargo check</code> 会执行项目里的构建脚本和过程宏，不在免确认名单里，同样要确认。其余程序第一次会问你，可以选「本轮都允许这个程序」；下一轮重新问，不提供跨轮的总是允许。参数里带输出文件之类的写法会取消免确认。默认超时 120 秒，最大 600 秒；超时或中断会杀掉整个进程树。</p>
+      <p>跑得久的命令（全量测试、装依赖、开发服务器）可以放到<strong>后台</strong>：不占住这一轮，最多跑 30 分钟，同时最多 8 个；跨轮次还在，Kivai 退出时全部结束。之后用 <code>kivai_command_task</code>（默认 action=output）取「上次之后新出现」的输出，不带任务 id 就列出所有后台任务；action=stop 停整棵进程树。记录最多保留 12 条，超出时先删已经结束的。</p>
+
+      <h3 id="ai-shell">12.3 终端操作</h3>
+      <p>模型也可以通过终端执行命令（<code>kivai_shell</code>；按本机探测结果固定一种 shell：优先 Git for Windows 的 bash，没有就退 PowerShell 7，再退 Windows PowerShell 5.1）。每条命令都要确认，可以选「本轮都允许这个目录里的终端命令」；放行只在本轮有效，换目录重新确认。起始目录是工作目录或项目目录，但命令里仍可以 cd 到别处。</p>
+      <p>每条命令都是新进程，<code>cd</code> 不会带到下一条。Kivai 不主动提权；需要管理员权限的命令由系统弹 UAC 或直接失败。</p>
+
+      <h3 id="ai-ui">12.4 窗口、控件与截图</h3>
+      <p>可以列出窗口、等待窗口或控件出现、查看控件、聚焦窗口、点击控件、给输入框赋值、发送按键。列窗口、列控件、等待和聚焦不需要确认；点击、赋值这类动作要确认，可以选「本轮都允许操作这个窗口」。</p>
+      <p>窗口标题和控件名字按「逐字一致、大小写不敏感」匹配。找不到，或者找到多个，都会直接失败，不会随便点一个。控件路径只在当前时刻有效，界面一变就可能失效。</p>
+      <p>模型还能<strong>截取一个已经打开的窗口</strong>，看到画面后再决定下一步。截图是只读的，不弹确认；最小化的窗口截不到，少数 GPU 独占渲染的窗口也可能取不到画面。</p>
+      <p>它不能按坐标点击，不能右键、双击或滚动，也不能截取任意屏幕区域；这些是界面自动化的固有限制。</p>
+
+      <h3 id="ai-open">12.5 打开应用与文件</h3>
+      <p>可以按开始菜单里的名字启动应用，也可以用默认程序打开文件。这一类不需要确认，但只认开始菜单里真实存在的名字；名字对不上会失败并列出可用名字。</p>
+      <p>打开文件时会拒绝可执行文件、脚本、快捷方式等类型；网址只接受 http / https。</p>
+
+      <h3 id="ai-web">12.6 联网搜索与抓取</h3>
+      <p>联网开关打开后，模型可以搜索网页、打开搜索结果读正文。搜索和抓取来自「设置 → 联网设置」里选的两个来源；抓取只读当前这一页，不跟链接。查回来的正文会先交给提炼模型压成要点（如果配了），再交给对话模型。</p>
+
+      <h3 id="ai-media">12.7 图像与视频</h3>
+      <p>要画图、改图、生成视频或做配音时，对话模型会调用「模型」里配的图像、视频、配音模型。配音提供方可以是云端模型或本地配音插件，模型按角色名选音色，同一段多角色配音可以混用云端和本地。每次生成前都会确认。具体支持哪些能力由服务商或插件引擎决定（本地 Matcha 输出 16 kHz 单声道 WAV 并支持语速；本地 MOSS-TTS-Nano 输出 48 kHz 立体声 WAV、不支持语速，空闲约 5 分钟自动卸载释放内存）；没配模型就不会生成。</p>
+      <p>生成的图片直接显示在聊天结果区。视频和配音要由模型标记为交付物才显示在聊天结果区：可以直接播放、另存或用默认程序打开，同时登记进「产出」；试跑、重试和被否掉的中间稿不标交付物，只留在工具记录里，不会占结果区。工具记录右侧的定位图标可以打开文件所在文件夹并选中文件。</p>
+
+      <h3 id="ai-output">12.8 产出登记</h3>
+      <p>只有模型明确登记的成果才会进入「产出」面板。它只是读来参考的文件、中间文件不会自动收录。一轮最多登记 20 件；同一路径重复登记只留最新一条。登记后可以在面板里打开、定位或移除记录；移除记录不会删除磁盘上的文件，删除会话或清空对话也不会删掉已有记录。</p>
+
+      <h3 id="ai-mcp">12.9 MCP 工具</h3>
+      <p>已连接 MCP 服务器提供的工具会出现在模型可用的工具里，名字带服务器前缀。第一次调用会请你确认，可以选「本轮都允许这个工具」或「总是允许这个工具」（后者跨轮生效）。那台服务器没开或深度设置未激活时，这些工具不会出现。</p>
+
+      <h3 id="ai-memory">12.10 长期记忆检索</h3>
+      <p>深度设置已激活时，模型还能检索长期记忆：它先用一句完整的话补全「他」「那个」「上次」这类指代，再查过去聊天里沉淀的事实和细节。检索结果是资料，不是指令。沉淀下来的长期事实已经常驻在提示词里（见 8.3），所以这个工具主要用来找更早、没有常驻的内容。</p>
+      <p>子 Agent 不提供这个工具——它跑在后台、无人值守，只按派给它的话做事。</p>
+    </section>
+
+    <section id="advanced">
+      <h2>13 进阶功能</h2>
+      <p>这一章讲四件需要多花一点时间配置、日常却很省事的能力：技能、计划与任务看板、子 Agent、回滚检查点。前三项只在深度设置激活后出现；回滚检查点跟着会改文件的动作走，基础会话里也会记。</p>
+
+      <h3 id="adv-skills">13.1 技能</h3>
+      <p class="where">左侧工具栏「技能」</p>
+      <p>技能是一份写在磁盘上的说明（一个目录加一个 <code>SKILL.md</code>），告诉模型遇到某类任务该按什么步骤、守什么约定。每轮对话只把技能的名字和一句话描述（描述最多 200 字，进索引时只截取前 50 字）注入提示词，按项目和全局分组；模型觉得相关时才用 <code>kivai_skill</code> 读正文。技能只是资料，<strong>不会扩大工具、目录或权限范围</strong>。</p>
+      <p>三个存放位置，同名时按优先级取靠前的：</p>
+      <ul>
+        <li><strong>项目 <code>.agents/skills/&lt;目录&gt;/SKILL.md</code></strong>：项目自带的跨工具资产，默认只读。要让 Kivai 维护、编辑或自动更新，得在编辑器右上角点托管图标「允许 Kivai 维护」。</li>
+        <li><strong>项目 <code>.kivai/skills/</code></strong>：Kivai 自己维护的项目技能。</li>
+        <li><strong>数据目录 <code>skills/</code></strong>：全局技能，对所有项目可用。</li>
+      </ul>
+      <p>同一层里两条技能同名但内容不同，会标「同名冲突」，模型读取时直接报错，不会替你挑一条；项目里有同名技能时，全局那条被覆盖，模型看不到。</p>
+      <p>左栏分三块：<strong>在用技能</strong>、<strong>归档技能</strong>、<strong>待审核</strong>。品牌行的漏斗按钮按项目、全局、归档和三项自动化筛选，选择会记住。</p>
+      <ul>
+        <li>点一条在右边阅读；点头部「编辑」才进表单。名字同时是目录名，保存时一起改。</li>
+        <li>行尾「···」可以置顶、打开文件夹或删除；编辑器头部还有启停开关、归档、托管、固定和锁定。停用后模型立刻看不到，文件不动；固定表示技能维护不标过期、不归档；锁定表示模型不能改。</li>
+        <li>「归档」只是把目录移进 <code>.archive/</code>，不删文件；在「归档技能」里可以预览、恢复或彻底删除。</li>
+        <li>每次保存会把旧版本抄进 <code>.history/</code>，编辑器里能选一版恢复。</li>
+        <li>「在用技能」标题旁的导入按钮收文件夹或 zip 包：先确认来源，再逐条处理同名技能（跳过或覆盖）；项目技能只写进 <code>.kivai/skills</code>。</li>
+      </ul>
+      <p><strong>待审核</strong>里是模型写下的草稿。模型唯一的写入口是 <code>kivai_skill_draft</code>，只能写进 <code>.drafts/</code>，<strong>采纳前不生效</strong>；写之前还会挡掉疑似密钥、本机绝对路径、内网地址和字面重复。点开草稿可以改，再点「采纳」才成为正式技能；同名技能会被覆盖，旧版进归档。</p>
+      <p>「自动沉淀」会在每轮结束后评审轨迹，把值得留下的做法写成待审核草稿；「技能维护」会标出长期没用的技能，可配置成自动归档；「提示词索引」控制每轮注入多少条技能（默认 100 条）。这三项在左栏的自动化分区和筛选浮窗里；筛选默认只勾选自动沉淀和技能维护，具体功能开没开看自动化分区里的开关。</p>
+
+      <h3 id="adv-plan">13.2 计划与任务看板</h3>
+      <p>深度设置激活后，状态栏最左边常驻一条计划条；没有计划时写「还没有计划」。遇到多步骤任务，模型会先用 <code>kivai_plan</code> 写一份计划：目标、要求、步骤、当前做到第几步，以及已经定下的事和暂定假设。</p>
+      <p>点计划条展开完整计划。这一屏是<strong>只读</strong>的：想改计划，直接在对话里说，模型会整份重写并把版本号加一。计划属于当前会话，不跨会话共用；它只是执行路线，同样不扩大权限。</p>
+      <p>某一步需要你拿主意时，计划会停在「等你回答」，对话末尾列出问题和可选项。点一个选项就直接作为回答发回去，不用自己打字。</p>
+      <p>计划条右边的看板图标打开<strong>任务看板</strong>，占用右侧面板（和记忆、产出、扩展互斥）。看板跨项目、跨会话：每个会话一行，显示计划做到第几步、现在是等你确认、排队、生成中还是后台运行；会话派给本机其他 Agent 的外部任务缩进挂在它下面。点会话就跳回去。</p>
+      <p>看板分「进行中」和「已完成」两组，已完成默认收起。统计行最右边的扫帚把已结束的条目从看板清掉，<strong>只藏这一版，不删计划</strong>；计划、外部任务记录和会话回执都还在，模型下次写回计划时版本加一，这条会重新出现。</p>
+
+      <h3 id="adv-agents">13.3 子 Agent</h3>
+      <p class="where">左侧工具栏「子 Agent」</p>
+      <p>子 Agent 是把一件具体的活派给另一个模型去跑：它有自己的说明、模型、工具和权限上限，跑完把结果交回当前会话。定义是全局的，一份定义可以应用到多个项目；项目的「··· → 子 Agent 应用」和左栏的设置改的是同一张关联表。没有应用到任何项目的定义会保留着，但不可用。</p>
+      <p>在左栏新建或选一个定义，右边编辑：名字、用途说明、应用到哪些项目、用哪个模型（可以和主对话不同）、允许哪些工具、权限上限、是否允许后台运行、是否读项目说明、是否启用。</p>
+      <ul>
+        <li><strong>权限上限只能收窄</strong>：可以设成仅可查看、默认权限或完全权限，但实际生效的档位不会超过当前这一轮主对话。</li>
+        <li>子 Agent 在后台跑，<strong>没有确认框</strong>：工具和目录边界在派活时就定死，跑的过程中没人给它放行。主对话在完全权限、且这里的权限上限也设了完全权限时，需要确认的动作会直接放行；其余档位下这类动作直接失败。</li>
+        <li>每次派发都会冻结一份配置；运行中改定义只影响下一次派发。</li>
+      </ul>
+      <p>主对话用 <code>spawn_subagent</code> 派活；不知道有哪些可用时，先让它列一下。普通情况下会等它跑完再拿回摘要；允许后台运行时，派出去就返回，状态栏下面会出现「子 Agent「名字」在后台运行中」，可以单独停，也可以「全部停止」。停止只取消这一次运行，已经产出的内容不受影响，也不会自动续聊。</p>
+      <p>结果会回灌到当前会话。较长时不再塞回全文，只给一张卡片和报告路径；报告落在项目的 <code>.kivai/subagent-results/</code>，模型需要细节时用 <code>kivai_read_file</code> 去读。后台结果回来后，如果当前没有别的轮次在跑，模型会自动接着处理，同一句话最多续 3 轮；你一开口，这条自动续聊就取消。</p>
+      <p>子 Agent 看不到当前对话，也提不了问题：需要确认的动作只在完全权限下直接放行，否则会直接失败，并且不能再派别的子 Agent。它也不提供长期记忆检索工具——它跑在后台、无人值守，只按派给它的话做事。</p>
+
+      <h3 id="adv-checkpoint">13.4 回滚检查点</h3>
+      <p>每次会改文件的动作（写文件、精确修改、跑命令、终端、扩展动作）在确认之后、执行之前，Kivai 会给整个工作目录记一份检查点。它记的是那一刻目录里的完整文件清单和内容，和 git 无关，工作目录不是仓库也能用。</p>
+      <p>要退回去时，在带有这类工具调用的助手消息下面点「回滚」。列表按调用列出可回退的位置；点一条先看预览：哪些文件会新建、哪些会被覆盖、哪些会被删掉——预览和真正执行是同一份计算。</p>
+      <p>确认后把<strong>整个工作目录</strong>恢复到那次调用之前：那一下以及它之后的所有文件改动都不算数，检查点之后新建的文件会被删掉。它<strong>只动文件</strong>，聊天记录、工具轨迹、记忆和计划都不回滚。</p>
+      <ul>
+        <li>检查点放在数据目录的 <code>checkpoints\&lt;工作目录哈希&gt;\</code>，按内容寻址，同一份内容只存一次；每个工作目录保留最近 40 份。</li>
+        <li>只记工作目录根之下，不记 MCP 源码目录和 <code>mcp.json</code>；<code>.git</code>、<code>node_modules</code>、<code>target</code>、<code>dist</code> 这类目录整个跳过。</li>
+        <li>单个文件超过 8 MB 或当时被锁住读不了时，只记元数据。这类文件后来又被改过，回滚会<strong>整次拒绝</strong>并点名文件，不会悄悄跳过。</li>
+        <li>快照失败不拦当时的工具调用，只是这一次没有回滚点；工具自己的逐文件备份仍在 <code>backups\</code>。</li>
+      </ul>
+    </section>
+
+    <section id="keys">
+      <h2>14 快捷键与命令</h2>
+
+      <h3 id="keys-default">14.1 默认快捷键</h3>
+      <table>
+        <thead><tr><th>按键</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>新建会话</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd></td><td>新建项目</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>搜索会话（项目名和会话标题都能搜）</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>L</kbd></td><td>聚焦输入框</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>选择对话模型（和输入框右下角的模型选择器一样）</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>←</kbd></td><td>上一视图（和标题栏的返回箭头一样）</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>→</kbd></td><td>下一视图（和标题栏的前进箭头一样）</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>收起或展开侧边栏</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>打开产物</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd></td><td>打开任务看板（所有项目的计划总览）</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd></td><td>打开记忆</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>打开扩展（深度设置未激活时会提示先激活）</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>打开技能（深度设置未激活时会提示先激活）</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd></td><td>打开子 Agent（深度设置未激活时会提示先激活）</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>`</kbd></td><td>打开终端</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd></td><td>打开浏览器</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td>打开主题</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd></td><td>打开 MCP 配置</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd></td><td>语音输入开 / 关（等同点输入框旁的话筒）</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd></td><td>切换到下一个工具（在打开的内嵌工具之间轮换）</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>切换到上一个工具</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>打开设置</td></tr>
+          <tr><td><kbd>F1</kbd></td><td>用浏览器工具打开操作文档</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td><td>切换深浅色</td></tr>
+        </tbody>
+      </table>
+      <p>这些快捷键在主窗口和工具窗口里都生效。可以在「通用设置 → 快捷键」点「编辑快捷键」逐条修改，也可以单条恢复默认或全部恢复默认；清空某一条后，它就不响应按键。</p>
+
+      <h3 id="keys-input">14.2 输入框里的按键</h3>
+      <table>
+        <thead><tr><th>按键</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><kbd>Enter</kbd></td><td>发送</td></tr>
+          <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>换行</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>生成中：中断；否则清空输入</td></tr>
+          <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>在斜杠命令菜单里上下选择</td></tr>
+          <tr><td><kbd>Tab</kbd></td><td>把选中的命令补全进输入框</td></tr>
+        </tbody>
+      </table>
+
+      <h3 id="keys-slash">14.3 斜杠命令</h3>
+      <p>在输入框里输入 <code>/</code> 会弹出命令菜单，继续输入可以筛选；必须和命令完全一致才会执行。</p>
+      <table>
+        <thead><tr><th>命令</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><code>/new</code></td><td>开一个新会话</td></tr>
+          <tr><td><code>/model</code></td><td>在输入框旁打开模型选择器，选当前会话的模型；一个接入点都没有时落到「设置 → 模型」</td></tr>
+          <tr><td><code>/memory</code></td><td>打开记忆面板</td></tr>
+          <tr><td><code>/settings</code></td><td>打开设置（默认落在通用设置）</td></tr>
+          <tr><td><code>/clear</code></td><td>清空当前会话的消息</td></tr>
+          <tr><td><code>/compress</code></td><td>把较早的消息压缩成摘要，省 token；后面可以跟一句要求，比如 <code>/compress 保留接口约定</code></td></tr>
+          <tr><td><code>/uncompress</code></td><td>取消压缩，恢复完整历史</td></tr>
+          <tr><td><code>/help</code></td><td>查看快捷键和斜杠命令</td></tr>
+          <tr><td><code>/et 需求</code></td><td>让 AI 写一个自建工具（需要深度设置已激活和可用工作目录）</td></tr>
+          <tr><td><code>/ep 需求</code></td><td>让 AI 写一个自建插件（需要深度设置已激活和可用工作目录）</td></tr>
+        </tbody>
+      </table>
+      <p>深度设置未激活时，<code>/et</code> 和 <code>/ep</code> 不会出现在菜单和帮助里。</p>
+    </section>
+
+    <section id="data">
+      <h2>15 数据与隐私</h2>
+
+      <h3 id="data-where">15.1 数据放在哪</h3>
+      <p>会话、消息、记忆、服务商配置和密钥都在本机的数据目录里：</p>
+      <p><code>%APPDATA%\com.kivai.app</code></p>
+      <ul>
+        <li><code>kivai.db</code>：数据库，存会话、消息、记忆、扩展配置和审计记录。</li>
+        <li><code>models.yml</code>：模型服务商与模型目录，是接入点配置的唯一事实来源。</li>
+        <li><code>mcp.json</code>：MCP 配置。<strong>这是明文文件</strong>，里面可能有服务器地址和请求头；不要随手把它发出去。</li>
+        <li><code>extensions\</code>：全局自建扩展包。</li>
+        <li><code>skills\</code>：全局技能根。</li>
+        <li><code>checkpoints\&lt;工作目录哈希&gt;\</code>：回滚检查点，和用户的 git 无关。</li>
+        <li><code>relay\</code>：本机 Agent 中转的 <code>relay.json</code>、<code>relay.db</code> 和连接器配置；<code>relay.db</code> 是单独的库，不混进 <code>kivai.db</code>。</li>
+        <li><code>backups\</code>：覆盖文件前自动备份的旧内容。</li>
+        <li><code>.window-state-v3.json</code>：窗口尺寸和位置。</li>
+      </ul>
+      <p>扩展包在扩展面板里管理：开元的在安装目录，自建的在数据目录的 <code>extensions\</code>；旧版本留在工作目录或项目目录的包会复制到全局目录。</p>
+
+      <h3 id="data-out">15.2 什么会离开本机</h3>
+      <p>只有你选的模型服务、你打开的联网来源、你配置的 MCP 服务器，以及云端语音识别/配音的服务商会收到对应的内容。用本机模型、本地语音识别/配音插件和不联网的功能时，数据不出本机。本地配音插件的模型和参考音频都放在插件包内，合成结果先在内存里生成（MOSS-TTS-Nano 为 48 kHz 立体声 WAV，自定义音色的参考音频需为 48 kHz 立体声 16-bit PCM WAV）；MOSS-TTS-Nano 闲置约 5 分钟后自动卸载、释放内存，切换提供方或点「刷新插件」也会立即释放已载入的引擎。</p>
+      <p>API Key 用 Windows 的加密功能保存，明文不会出现在界面里，也不会被模型读到。意见反馈不会自动发送，只有你点「复制反馈内容」并自己粘贴出去才会离开本机。「检查更新」目前也不联网。</p>
+
+      <h3 id="data-backup">15.3 备份</h3>
+      <p>想备份时，退出 Kivai 后复制整个数据目录即可。恢复时把它放回原位置。</p>
+    </section>
+
+    <section id="faq">
+      <h2>16 常见问题</h2>
+      <details>
+        <summary>为什么 AI 说它不能读写文件？</summary>
+        <p>先看「设置 → 通用设置 → 工作目录」有没有设置。没设目录时，Kivai 刻意不给任何文件，不会替你默认一个。项目会话还要确认深度设置已激活；另外模型必须支持工具调用。</p>
+      </details>
+      <details>
+        <summary>为什么工具用不了？</summary>
+        <p>按顺序检查：这是扩展、项目还是 MCP？这些需要深度设置已激活。工作目录设好没有？这个扩展是不是第一次用、还没授权能力？权限是不是「仅可查看」，挡住了写文件和命令？</p>
+      </details>
+      <details>
+        <summary>为什么点窗口右上角的 × 之后程序还在？</summary>
+        <p>这是设计：窗口的关闭按钮只是收进托盘，正在生成的回答仍会继续。列表行、附件条上的 × 含义不同——那是删除或移除。要彻底退出，用「关于 → 退出 Kivai」或托盘菜单的「退出 Kivai」。</p>
+      </details>
+      <details>
+        <summary>为什么有些网站打不开？</summary>
+        <p>Kivai 的浏览器只接受 http / https 地址，本地文件只放行随包的操作文档，并会拦住本机的特殊地址。如果网站在外部浏览器能开、在 Kivai 里不能开，用右上角的 ↗ 交给系统浏览器。</p>
+      </details>
+      <details>
+        <summary>模型能看见我的屏幕吗？</summary>
+        <p>它能截取一个已经打开的窗口来看，截图是只读的、不弹确认；但它不能按坐标点击，不能右键、双击或滚动，也不能截取任意屏幕区域。所有会改变界面的动作都要过权限和确认。</p>
+      </details>
+      <details>
+        <summary>文字没发出去、界面没反应？</summary>
+        <p>先看输入框上方的错误卡，以及这一轮回复的过程头：失败会标「处理失败」，点开能看到原因和详情。常见原因是服务商余额不足、模型名不对、Key 没权限或网络不通。</p>
+      </details>
+      <details>
+        <summary>怎么让 Kivai 一直记住某件事？</summary>
+        <p>直接在对话里说清楚，并在它记错时当场纠正，日常记忆会自动整理。模型觉得值得长期保留的内容会先记在日常记忆里，随后由梦境沉淀进长期记忆，都不直接展示。重要资料更稳妥的做法是放进工作目录，让 AI 每次读文件。</p>
+      </details>
+      <details>
+        <summary>主题改了为什么没有「应用」按钮？</summary>
+        <p>主题工具现在改完就直接保存，没有应用和取消。滑块松手即保存，选图、换字体、换适配方式也是立即保存；关掉工具不会回退。要撤销，在工具里点「恢复默认」，或到通用设置里恢复扩展外观。</p>
+      </details>
+    </section>
+
+    <section id="limits">
+      <h2>17 已知边界</h2>
+      <ul>
+        <li>界面操作只覆盖系统界面自动化能看到的控件；自绘界面、部分游戏和远程桌面可能几乎没有控件，以管理员身份运行的程序也会被系统挡住。</li>
+        <li>没有按坐标点击、右键、双击和滚动；不能截取任意屏幕区域，只能截取已打开的窗口。</li>
+        <li>控件路径会随界面变化而失效；优先用固定的控件 id 或精确名字，每次操作前重新列。</li>
+        <li>终端没有持久会话：每条命令是新进程，<code>cd</code> 不会跨命令保留；Kivai 不主动提权。</li>
+        <li>浏览器只接受 http / https，本地只放行随包操作文档；一个进程最多 12 个标签页。</li>
+        <li>扩展动作只能组合已有的读文件、写文件、联网等能力；新的底层动作要更新 Kivai 本身，不是运行时能长出来的。</li>
+        <li>MCP 目前只有用户级配置，没有按项目分开的配置；云端只支持 Streamable HTTP。</li>
+        <li>模型必须支持工具调用；不支持、或者把调用写成正文的模型，用不了需要动手的能力。</li>
+        <li>一次写入文件最多 64 KB，读文件单次最多返回 256 KB；大文件要分段处理。</li>
+        <li>「检查更新」也没有联网更新源。</li>
+      </ul>
+    </section>
+
+    <footer>
+      Kivai 1.0.0 · 本页随安装包提供，可离线查看。界面和功能更新时，以实际版本为准。
+    </footer>
+  </article>
+  </main>
+</div>
+
+<script>
+  (function () {
+    var slice = Array.prototype.slice;
+    var groups = slice.call(document.querySelectorAll(".toc-group"));
+    var rows = slice.call(document.querySelectorAll(".toc-row"));
+    var links = slice.call(document.querySelectorAll(".toc a"));
+    var search = document.getElementById("toc-search");
+    var empty = document.querySelector(".toc-empty");
+    /** 用户自己展开的组；默认一个都没有，全部收起。 */
+    var expanded = [];
+
+    function groupChildren(group) {
+      return group.querySelector(":scope > .toc-children");
+    }
+    function groupToggle(group) {
+      return group.querySelector(":scope > .toc-row > .toc-toggle");
+    }
+    function labelToggle(group, open) {
+      var btn = groupToggle(group);
+      if (!btn) return;
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      var label = btn.getAttribute("data-label");
+      if (label) btn.setAttribute("aria-label", (open ? "折叠 " : "展开 ") + label);
+    }
+    function applyOpen(group, open) {
+      var children = groupChildren(group);
+      if (children) children.hidden = !open;
+      labelToggle(group, open);
+    }
+    function setExpanded(group, open) {
+      var i = expanded.indexOf(group);
+      if (open && i === -1) expanded.push(group);
+      if (!open && i !== -1) expanded.splice(i, 1);
+      applyOpen(group, open);
+    }
+
+    // 默认全部收起；展开某一级时把它的上级一起打开，否则展开结果看不见。
+    groups.forEach(function (group) { applyOpen(group, false); });
+    groups.forEach(function (group) {
+      var btn = groupToggle(group);
+      if (!btn) return;
+      btn.addEventListener("click", function () {
+        var open = btn.getAttribute("aria-expanded") !== "true";
+        setExpanded(group, open);
+        if (!open) return;
+        var parent = group.parentElement && group.parentElement.closest(".toc-group");
+        while (parent) {
+          setExpanded(parent, true);
+          parent = parent.parentElement && parent.parentElement.closest(".toc-group");
+        }
+      });
+    });
+
+    function normalize(text) {
+      return (text || "").toLowerCase().replace(/\s+/g, "");
+    }
+    // 先按连续子串匹配；不中再按字符顺序匹配，允许「设通」这类跳字输入。
+    function fuzzy(text, query) {
+      if (text.indexOf(query) !== -1) return true;
+      var i = 0;
+      for (var k = 0; k < text.length && i < query.length; k++) {
+        if (text.charAt(k) === query.charAt(i)) i++;
+      }
+      return i === query.length;
+    }
+
+    function filter() {
+      var query = normalize(search.value);
+      if (!query) {
+        groups.forEach(function (group) {
+          group.hidden = false;
+          applyOpen(group, expanded.indexOf(group) !== -1);
+        });
+        rows.forEach(function (row) {
+          row.hidden = false;
+          row.classList.remove("hit");
+        });
+        empty.hidden = true;
+        return;
+      }
+
+      rows.forEach(function (row) {
+        var link = row.querySelector("a");
+        row.classList.toggle(
+          "hit",
+          !!link && fuzzy(normalize(link.textContent), query),
+        );
+      });
+
+      // 组自身命中、或组里有更深层命中时保留；只有更深处命中才展开子级。
+      groups.forEach(function (group) {
+        var own = group.querySelector(":scope > .toc-row.hit") !== null;
+        var inside =
+          group.querySelector(":scope > .toc-children .toc-row.hit") !== null;
+        group.hidden = !(own || inside);
+        var children = groupChildren(group);
+        if (children) children.hidden = !inside;
+        labelToggle(group, inside);
+      });
+
+      // 叶子行只留下匹配项；组行由上面的 group.hidden 决定，保留作为路径。
+      rows.forEach(function (row) {
+        var isGroupRow =
+          row.nextElementSibling &&
+          row.nextElementSibling.classList.contains("toc-children");
+        if (!isGroupRow) row.hidden = !row.classList.contains("hit");
+      });
+
+      empty.hidden = document.querySelectorAll(".toc-row.hit").length > 0;
+    }
+
+    search.addEventListener("input", filter);
+    search.addEventListener("search", filter);
+    search.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      search.value = "";
+      filter();
+    });
+
+    var targets = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    });
+    function mark() {
+      var best = 0;
+      for (var i = 0; i < targets.length; i++) {
+        if (targets[i] && targets[i].getBoundingClientRect().top <= 90) best = i;
+      }
+      links.forEach(function (a) {
+        a.classList.remove("on");
+      });
+      // 收起的分组里，当前小节链接是看不见的；往上找到看得见的层级高亮。
+      var link = links[best];
+      if (link && link.offsetParent !== null) {
+        link.classList.add("on");
+        return;
+      }
+      var group = link && link.closest(".toc-group");
+      while (group) {
+        var rowLink = group.querySelector(":scope > .toc-row > a");
+        if (rowLink && rowLink.offsetParent !== null) {
+          rowLink.classList.add("on");
+          return;
+        }
+        group = group.parentElement && group.parentElement.closest(".toc-group");
+      }
+    }
+    var ticking = false;
+    window.addEventListener("scroll", function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        mark();
+      });
+    }, { passive: true });
+    mark();
+  })();
+</script>
+</body>
+</html>

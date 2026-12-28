@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  这个文件同时给应用主程序和 `cargo test` 的测试二进制用，由 build.rs 通过
+  `/MANIFEST:EMBED /MANIFESTINPUT:…` 交给链接器。
+
+  内容就是 tauri-build 的默认清单（`windows-app-manifest.xml`）——只有一条
+  Common-Controls v6 依赖。不能省：tao 链接进来的 `TaskDialogIndirect` /
+  `SetWindowSubclass` / `DefSubclassProc` / `RemoveWindowSubclass` 是 comctl32 v6
+  才有的导出，没有这份清单 Windows 会按 v5 解析导入，进程在进 main 之前就以
+  0xc0000139（STATUS_ENTRYPOINT_NOT_FOUND）退出，一个字都不打印。
+
+  为什么不用 tauri-build 自己嵌的那份、只给测试补一份：构建脚本分不清「这次在
+  链接哪个目标」，`cargo:rustc-link-arg` 对所有目标都生效，而 resource.lib 里已有
+  一份清单时再让链接器生成一份会报 CVT1100（资源重复）。所以改成「资源里不放
+  清单、链接器统一生成」（见 build.rs 里的 `new_without_app_manifest`）。
+-->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity
+        type="win32"
+        name="Microsoft.Windows.Common-Controls"
+        version="6.0.0.0"
+        processorArchitecture="*"
+        publicKeyToken="6595b64144ccf1df"
+        language="*"
+      />
+    </dependentAssembly>
+  </dependency>
+</assembly>

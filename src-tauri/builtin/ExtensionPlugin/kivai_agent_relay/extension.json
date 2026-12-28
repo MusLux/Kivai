@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "kind": "plugin",
+  "id": "kivai_agent_relay",
+  "name": "本机 Agent 中转",
+  "version": "0.1.0",
+  "description": "在本机开启 MCP 中转，让 WorkBuddy 等 Agent 应用来领任务、交回结果；关掉即停止监听。",
+  "icon": "icon.svg",
+  "default_enabled": false,
+  "capabilities": ["relay.host"],
+  "actions": []
+}

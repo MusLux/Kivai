@@ -1,0 +1,484 @@
+/* 主题工具：颜色全部取宿主推过来的主题快照（--kivai-*），
+   页面背景留透明，让 Kivai 的壁纸直接透出来。 */
+:root {
+  color-scheme: dark;
+  --t-panel-rgb: var(--kivai-panel-rgb, 30 30 30);
+  --t-canvas-rgb: var(--kivai-canvas-rgb, 20 20 20);
+  --t-line-rgb: var(--kivai-line-rgb, 44 44 44);
+  --t-code-rgb: var(--kivai-code-rgb, 15 15 15);
+  --t-hover-rgb: var(--kivai-hover-rgb, 39 39 39);
+  --t-ink: var(--kivai-ink, #e8e8e8);
+  --t-muted: var(--kivai-muted, #9c9c9c);
+  --t-accent: var(--kivai-accent, #38bdf8);
+  --t-danger: var(--kivai-danger, #f87171);
+  --t-alpha: var(--kivai-surface-alpha, 1);
+  --t-font: var(--kivai-font-ui, "Microsoft YaHei", "PingFang SC", system-ui, sans-serif);
+  --t-radius: 10px;
+}
+
+html[data-kivai-theme="light"] { color-scheme: light; }
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; background: transparent; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  color: var(--t-ink);
+  font: 13px/1.6 var(--t-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 滚动条和主窗口 / 对话区同一套（用户 2026-11-10 要求内置工具窗口一致）：
+   10px 宽、3px 透明边让可见滑块只剩 4px、圆角 6px、透明轨道。颜色走宿主
+   推来的主题快照，深浅色和外观切换自动跟随。这个页面是独立文档，主窗口的
+   全局规则过不来，只能在这里再写一份。 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--t-line-rgb)) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(var(--t-line-rgb));
+  border-radius: 6px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--t-muted);
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 整页不滚：标题行固定，只有 `.contents` 自己滚（用户 2026-12-12 定）。 */
+.page {
+  height: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 20px 20px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.contents {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 36px;
+}
+
+/* ── 顶部 ─────────────────────────────────────────── */
+.head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.mark {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.head-text h1 {
+  margin: 0 0 2px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.hint {
+  margin: 0;
+  color: var(--t-muted);
+  font-size: 12px;
+}
+
+/* 标题行右侧的 ×：关闭这个内嵌工具进程（走宿主桥 `kivai.window.close`）。
+   工具视图外层那条头已经取消，主题工具的关闭入口只剩这里（用户 2026-12-12）。 */
+.tool-close {
+  margin-left: auto;
+  flex: 0 0 auto;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 6px;
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tool-close:hover {
+  color: var(--t-danger);
+}
+
+/* ── 卡片 ─────────────────────────────────────────── */
+.card {
+  background: rgb(var(--t-panel-rgb) / var(--t-alpha));
+  border: 1px solid rgb(var(--t-line-rgb) / .9);
+  border-radius: var(--t-radius);
+  padding: 13px 15px 15px;
+  margin-bottom: 12px;
+}
+
+.card h2 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--t-muted);
+  letter-spacing: .04em;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.card-head h2 { margin: 0; }
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.note {
+  margin: 8px 0 0;
+  color: var(--t-muted);
+  font-size: 12px;
+}
+
+.muted { color: var(--t-muted); font-size: 12px; }
+
+/* ── 按钮 ─────────────────────────────────────────── */
+.btn {
+  appearance: none;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid rgb(var(--t-line-rgb) / 1);
+  background: rgb(var(--t-code-rgb) / var(--t-alpha));
+  color: var(--t-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    opacity 120ms ease;
+}
+
+.btn:hover {
+  background: rgb(var(--t-hover-rgb) / var(--t-alpha));
+  border-color: rgb(var(--t-line-rgb) / 1);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--t-accent);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+/* 应用：不再铺一整块强调色，改成淡强调底色 + 强调色文字和描边，
+   深浅主题都跟得住，也不会抢掉界面里其他的强调元素。 */
+.btn.primary {
+  /* 兜底：万一 WebView 不认 color-mix，还有一枚看得清的按钮 */
+  background: rgb(var(--t-code-rgb) / var(--t-alpha));
+  background: color-mix(in srgb, var(--t-accent) 20%, rgb(var(--t-code-rgb)));
+  border-color: color-mix(in srgb, var(--t-accent) 55%, transparent);
+  color: var(--t-accent);
+  font-weight: 600;
+}
+
+.btn.primary:hover {
+  background: color-mix(in srgb, var(--t-accent) 32%, rgb(var(--t-code-rgb)));
+  border-color: var(--t-accent);
+  color: var(--t-accent);
+}
+
+.btn.primary:active {
+  background: color-mix(in srgb, var(--t-accent) 42%, rgb(var(--t-code-rgb)));
+}
+
+.btn.primary:disabled {
+  border-color: rgb(var(--t-line-rgb) / 1);
+  color: var(--t-muted);
+}
+
+.btn.danger {
+  color: var(--t-danger);
+}
+
+.btn.danger:hover {
+  color: var(--t-danger);
+  border-color: var(--t-danger);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--t-muted);
+}
+
+.btn.ghost:hover {
+  background: rgb(var(--t-hover-rgb) / var(--t-alpha));
+  color: var(--t-ink);
+}
+
+.btn.tiny {
+  padding: 3px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  color: var(--t-muted);
+}
+
+.btn.tiny:hover { color: var(--t-ink); }
+
+/* ── 输入控件 ─────────────────────────────────────── */
+.input {
+  width: 100%;
+  appearance: none;
+  padding: 7px 30px 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgb(var(--t-line-rgb) / 1);
+  background: rgb(var(--t-code-rgb) / var(--t-alpha));
+  color: var(--t-ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.input:hover { border-color: var(--t-accent); }
+
+.input:focus-visible {
+  outline: 2px solid var(--t-accent);
+  outline-offset: 1px;
+}
+
+option {
+  background: rgb(var(--t-canvas-rgb));
+  color: var(--t-ink);
+}
+
+.select-wrap {
+  position: relative;
+}
+
+.select-wrap::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  margin-top: -1px;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--t-muted);
+  pointer-events: none;
+}
+
+/* ── 预览 ─────────────────────────────────────────── */
+.preview {
+  margin-top: 10px;
+  height: clamp(120px, 24vh, 200px);
+  border: 1px dashed rgb(var(--t-line-rgb) / 1);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: rgb(var(--t-code-rgb) / calc(var(--t-alpha) * .85));
+}
+
+.preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ── 滑块 ─────────────────────────────────────────── */
+.slider {
+  display: grid;
+  grid-template-columns: 100px 1fr 60px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.slider:last-child { margin-bottom: 0; }
+
+.slider span {
+  color: var(--t-muted);
+  font-size: 12px;
+}
+
+/* 滑块：细轨 + 实心圆钮，颜色全部取宿主变量，进度色跟随强调色。
+   --t-fill 由 app.js 按当前值算出来（0%–100%）。 */
+.slider input[type="range"] {
+  --t-fill: 0%;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  accent-color: var(--t-accent);
+  cursor: pointer;
+}
+
+.slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border: 1px solid rgb(var(--t-line-rgb) / .45);
+  border-radius: 999px;
+  background-color: rgb(var(--t-code-rgb) / .9);
+  background-image: linear-gradient(
+    to right,
+    var(--t-accent) 0 var(--t-fill),
+    transparent var(--t-fill)
+  );
+  background-repeat: no-repeat;
+}
+
+.slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4px; /* (4 + 2×1 - 10) / 2，让圆钮压在轨道正中 */
+  border: 0;
+  border-radius: 50%;
+  background: var(--t-accent);
+  box-shadow: 0 1px 1px rgb(0 0 0 / .2);
+  transition: box-shadow 120ms ease;
+}
+
+.slider:hover input[type="range"]::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--t-accent) 18%, transparent),
+    0 1px 1px rgb(0 0 0 / .2);
+}
+
+.slider input[type="range"]:active::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--t-accent) 26%, transparent),
+    0 1px 1px rgb(0 0 0 / .2);
+}
+
+.slider input[type="range"]:focus-visible {
+  outline: none;
+}
+
+.slider input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--t-accent) 42%, transparent),
+    0 1px 1px rgb(0 0 0 / .2);
+}
+
+.slider input[type="range"]:disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+/* Firefox 走另外几个伪元素 */
+.slider input[type="range"]::-moz-range-track {
+  height: 4px;
+  border: 1px solid rgb(var(--t-line-rgb) / .45);
+  border-radius: 999px;
+  background-color: rgb(var(--t-code-rgb) / .9);
+}
+
+.slider input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--t-accent);
+}
+
+.slider input[type="range"]::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--t-accent);
+}
+
+/* 右侧数值仍是朴素的右对齐文字，等宽数字，数值变化时不左右跳。 */
+.slider output {
+  justify-self: end;
+  color: var(--t-ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider input[type="range"]:disabled + output {
+  color: var(--t-muted);
+}
+
+/* ── 底部 ─────────────────────────────────────────── */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  min-height: 30px;
+}
+
+.actions .right { margin-left: auto; flex: none; }
+
+.status {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--t-muted);
+  overflow-wrap: anywhere;
+}
+
+.status[data-kind="ok"] { color: var(--t-accent); }
+.status[data-kind="err"] { color: var(--t-danger); }
+
+/* ── 字体预览与可用性提示 ───────────────────────────── */
+.font-sample {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--t-line-rgb) / .45);
+  border-radius: var(--t-radius);
+  background-color: rgb(var(--t-code-rgb) / .9);
+  color: var(--t-ink);
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note[data-kind="ok"] { color: var(--t-accent); }
+.note[data-kind="warn"] { color: var(--t-danger); }
+
+@media (max-width: 560px) {
+  .page { padding: 14px 12px 0; }
+  .contents { padding-bottom: 28px; }
+  .slider { grid-template-columns: 88px 1fr 56px; }
+}

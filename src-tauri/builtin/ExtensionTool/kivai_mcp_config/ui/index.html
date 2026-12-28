@@ -1,0 +1,1441 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP 配置</title>
+<style>
+  /* 颜色和字体一律走宿主推过来的 --kivai-*（docs/extension-format.md §6.2）。
+     旧版本或单独打开这个页面时还没有这些变量，用主界面同一套浅色值兜底。 */
+  :root {
+    --bg: var(--kivai-canvas, #ffffff);
+    --panel: rgb(
+      var(--kivai-panel-rgb, 246 247 249) / var(--kivai-surface-alpha, 1)
+    );
+    --panel-2: var(--kivai-hover, #eef1f5);
+    --line: var(--kivai-line, #e3e6ec);
+    --text: var(--kivai-ink, #1b1f27);
+    --muted: var(--kivai-muted, #6b7280);
+    --accent: var(--kivai-accent, #0e7490);
+    --accent-ink: #ffffff;
+    --accent-soft: var(--kivai-accent-soft, #e0f2fe);
+    --danger: var(--kivai-danger, #dc2626);
+    --danger-soft: #fef2f2;
+    --danger-line: #fecaca;
+    --ok: #15803d;
+    --ok-soft: #f0fdf4;
+    --ok-line: #bbf7d0;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+    --warn-line: #fde68a;
+    --code: var(--kivai-code, #f4f5f7);
+    --font-ui: var(--kivai-font-ui, "Segoe UI Variable Text", "Segoe UI",
+      "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif);
+    --font-mono: "Cascadia Code", "Cascadia Mono", ui-monospace, Consolas,
+      "Microsoft YaHei Mono", "Microsoft YaHei", monospace;
+  }
+  /* 深浅色由宿主决定，不再看系统偏好：手动选了浅色而系统是深色时，
+     prefers-color-scheme 会和界面打架。 */
+  html[data-kivai-theme="dark"] {
+    --accent-ink: #062436;
+    --ok: #4ade80;
+    --ok-soft: #12241a;
+    --ok-line: #2c513a;
+    --warn: #fbbf24;
+    --warn-soft: #241f12;
+    --warn-line: #5a4a1f;
+    --danger-soft: #2a1719;
+    --danger-line: #5a2f34;
+  }
+  * { box-sizing: border-box; }
+  /* 滚动条和主窗口 / 对话区同一套（用户 2026-11-10 要求内置工具窗口一致）：
+     10px 宽、3px 透明边让可见滑块只剩 4px、圆角 6px、透明轨道。颜色走宿主
+     推来的主题变量，深浅色和外观切换自动跟随。这个页面是独立文档，主窗口的
+     全局规则过不来，只能在这里再写一份。 */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 6px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--muted);
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-track { background: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    /* 留透明：主窗口的壁纸就在 iframe 底下，卡片和顶栏各自铺半透明面板色。 */
+    background: transparent;
+    color: var(--text);
+    font: 13px/1.5 var(--font-ui);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  /* 内容列：和主题工具同一版式——最大 780px、水平居中，标题行、操作行、
+     卡片、滚动条都落在这条列里（用户 2026-12-12 定）。全屏遮罩在列外。 */
+  .page {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  button, input, select, textarea {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 12px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--muted); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  button.danger { border-color: var(--danger-line); color: var(--danger); }
+  button.danger.solid { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; }
+  button.small { padding: 3px 9px; font-size: 12px; border-radius: 6px; }
+  input, select, textarea {
+    background: var(--code);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 9px;
+    outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 68px; font-family: var(--font-mono); }
+  code, .mono { font-family: var(--font-mono); }
+
+  /* 顶部「图标 + MCP配置 + ×」：和主题工具的页面标题行同一套字号/间距
+     （用户 2026-12-12 定）。这个页面是独立文档，主窗口的样式过不来。 */
+  .page-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 20px 20px 8px;
+  }
+  .page-head .mark {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: var(--accent);
+  }
+  .page-head h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: .01em;
+  }
+  .page-head-text { min-width: 0; }
+  /* 简要说明：和主题工具标题行下面那行提示同一套字号/颜色（用户 2026-12-12 定）。 */
+  .page-head .hint {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .tool-close {
+    margin-left: auto;
+    flex: 0 0 auto;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    padding: 2px 6px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .tool-close:hover { color: var(--danger); }
+  /* 「添加云端服务器 / 重新读取 / 打开配置文件」这一行不再有底色和分隔线，
+     按钮靠左排列（用户 2026-12-12 定）。尺寸比页面默认按钮小一档，别抢
+     标题行的视觉重心（用户 2026-12-12 下午）。 */
+  header.top {
+    display: flex;
+    align-items: center;
+    padding: 0 20px 10px;
+  }
+  .top-actions {
+    display: flex;
+    gap: 8px;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+  .top-actions button { font-size: 12px; padding: 3px 10px; }
+  /* 每台云端服务器自己的启停开关。没有全局总开关：开不开只看这一行和插件卡。 */
+  .row-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .readonly {
+    background: var(--code);
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    padding: 6px 9px;
+    color: var(--text);
+    word-break: break-all;
+    min-height: 32px;
+  }
+  .plugin-env { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .plugin-env .kvrow { grid-template-columns: minmax(120px, .8fr) 1.6fr auto; }
+  .plugin-env .kvrow .k { opacity: .8; }
+  .hint-line { color: var(--muted); font-size: 12px; }
+  .badge.plugin { color: var(--accent); border-color: var(--accent); }
+
+  .banner {
+    margin: 12px 20px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--danger-line);
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-radius: 8px;
+    white-space: pre-wrap;
+  }
+  .status { padding: 0 20px 10px; min-height: 22px; font-size: 12px; color: var(--muted); }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--danger); }
+  .hidden { display: none !important; }
+
+  main {
+    flex: 1;
+    overflow: auto;
+    padding: 14px 20px 24px;
+  }
+  /* Kivai 自己作为 MCP 服务端的那一块。放在 main 外面：它和这里的服务器
+     配置不是一件事，不受任何一行开关节制。 */
+  #relay { padding: 12px 20px 0; }
+  #relay:empty { display: none; }
+  /* 中转卡片展开后的只读详情。行距/字号和下面本地插件的详情保持一致。 */
+  .relay-body { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .relay-row {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 8px;
+    align-items: baseline;
+    font-size: 12px;
+  }
+  .relay-row .k { color: var(--muted); }
+  .relay-row .v { word-break: break-all; }
+  .relay-ready { color: var(--ok); }
+  .relay-missing { color: var(--warn); }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .card.off { opacity: .65; }
+  .card-head { display: flex; align-items: center; gap: 8px; }
+  /* 卡片本身不再可点：展开/收起只有右侧那一个详情图标入口。
+     想去掉「光标变手型 + 标题变色」这两种暗示可点的反馈。 */
+  .plugin-head { user-select: none; }
+  /* 详情图标按钮：无边框的小方块，hover/focus 才浮出背景。 */
+  .detail-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .detail-btn svg { display: block; }
+  .detail-btn:hover { background: var(--panel-2); color: var(--text); }
+  .detail-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* 展开状态用颜色表示，不旋转：圆形的信息图标转起来没有方向含义，
+     只会让人以为图标坏了。 */
+  .detail-btn[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
+  .badge.warn { color: var(--danger); border-color: var(--danger-line); background: var(--danger-soft); }
+  .card-name { font-weight: 600; font-size: 13.5px; }
+  .badge {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .badge.on { color: var(--ok); border-color: var(--ok-line); background: var(--ok-soft); }
+  .badge.off { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
+  .grow { flex: 1; }
+  .summary {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .problem { margin-top: 6px; color: var(--danger); font-size: 12px; }
+  .card-foot { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .allow-hint { color: var(--muted); font-size: 12px; }
+
+  .switch { position: relative; width: 36px; height: 20px; flex: 0 0 auto; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .switch .track {
+    position: absolute; inset: 0;
+    background: var(--line);
+    border-radius: 999px;
+    pointer-events: none;
+    transition: background .15s;
+  }
+  .switch .track::after {
+    content: "";
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--bg);
+    transition: transform .15s;
+  }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(16px); }
+
+  .empty {
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 26px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .editor {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .editor h2 { font-size: 14px; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: 120px 1fr; gap: 10px 12px; align-items: start; }
+  .grid label { color: var(--muted); padding-top: 7px; }
+  .field-note { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .kvbox { display: flex; flex-direction: column; gap: 6px; }
+  .kvrow { display: grid; grid-template-columns: minmax(120px, .8fr) 1.4fr auto auto; gap: 6px; }
+  .kvrow .eye { min-width: 52px; }
+  .editor-actions { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+  .editor-error { color: var(--danger); font-size: 12px; margin-top: 8px; white-space: pre-wrap; }
+  .test-out {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--code);
+    border: 1px solid var(--line);
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .test-out.ok { border-color: var(--ok-line); background: var(--ok-soft); color: var(--ok); }
+  .test-out.err { border-color: var(--danger-line); background: var(--danger-soft); color: var(--danger); }
+  .tool-names { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.4);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    z-index: 20;
+  }
+  .dialog {
+    width: min(560px, 100%);
+    max-height: 100%;
+    overflow: auto;
+    /* 对话框要能看清字：用实色画布，不跟面板一起半透明。 */
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.3);
+  }
+  .dialog h3 { margin: 0 0 8px; font-size: 15px; }
+  .dialog p { margin: 0 0 10px; color: var(--muted); }
+  .dialog .rules {
+    margin: 8px 0 12px;
+    padding: 8px 10px;
+    background: var(--code);
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    max-height: 180px;
+    overflow: auto;
+    font-size: 12px;
+    word-break: break-all;
+  }
+  .dialog .rules div { padding: 2px 0; color: var(--text); }
+  .checkline { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; color: var(--text); font-size: 12px; }
+  .checkline input { width: auto; margin-top: 2px; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<!-- 内容列：和主题工具同一版式——最大 780px、水平居中，标题行、操作行、
+     卡片都对齐在这条列里（用户 2026-12-12 定）。全屏遮罩留在列外。 -->
+<div class="page">
+<div class="page-head">
+  <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="6" rx="2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="3" y="14" width="18" height="6" rx="2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M6.5 7h.01M6.5 17h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M10 7h6M10 17h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div class="page-head-text">
+    <h1>MCP配置</h1>
+    <p class="hint">管理本机的 MCP 服务器：读取配置文件、添加云端服务器；改完记得重新读取。</p>
+  </div>
+  <button id="closeTool" class="tool-close" type="button" aria-label="关闭工具" title="关闭工具">✕</button>
+</div>
+<header class="top">
+  <div class="top-actions">
+    <button id="add" class="primary" type="button">添加云端服务器</button>
+    <button id="refresh" type="button">重新读取</button>
+    <button id="openConfig" type="button">打开配置文件</button>
+  </div>
+</header>
+
+<div class="banner hidden" id="configError"></div>
+
+<div id="relay"></div>
+
+<main>
+  <div id="editor"></div>
+  <div class="list" id="list"></div>
+</main>
+
+<div class="status" id="status"></div>
+</div>
+<div class="overlay hidden" id="overlay"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var api = window.kivai && window.kivai.mcp;
+  var state = {
+    view: null,
+    editing: null,
+    busy: false,
+    // Kivai 作为服务端的本机中转（只读）。插件没装/没开时也返回状态，
+    // 窗口据此决定显示「已启用」还是「未启用」。
+    relay: null,
+    // 中转卡片和本地插件卡一样默认收起；点标题或「详情」展开。
+    relayExpanded: false,
+    // 本地 MCP 插件的展开状态：默认收起，按服务器内部名记。
+    expanded: {}
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var lastFocus = null;
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function button(label, cls, onClick) {
+    var b = el("button", cls || "", label);
+    b.type = "button";
+    if (onClick) b.addEventListener("click", onClick);
+    return b;
+  }
+
+  /**
+   * 内联 SVG 的信息图标（圆圈 + i）。
+   *
+   * 为什么不用 `›` 这类文字符号：它本质是标点，粗细、垂直居中、大小都跟着字体走，
+   * 在 14px 下看起来就像多打了一个字符，不像一个可点的图标。SVG 用 viewBox 定尺，
+   * 线条粗细和居中都稳定，深色主题下也跟随 currentColor。
+   */
+  function infoIcon() {
+    var ns = "http://www.w3.org/2000/svg";
+    function make(tag, attrs) {
+      var node = document.createElementNS(ns, tag);
+      for (var k in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k)) node.setAttribute(k, attrs[k]);
+      }
+      return node;
+    }
+    var s = make("svg", {
+      viewBox: "0 0 16 16",
+      width: "15",
+      height: "15",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.35",
+      "aria-hidden": "true"
+    });
+    // 圆环
+    s.appendChild(make("circle", { cx: "8", cy: "8", r: "6.25" }));
+    // i 上面的点
+    s.appendChild(
+      make("circle", { cx: "8", cy: "4.85", r: "0.85", fill: "currentColor", stroke: "none" })
+    );
+    // i 的竖笔
+    s.appendChild(
+      make("line", { x1: "8", y1: "7.35", x2: "8", y2: "11.2", "stroke-linecap": "round" })
+    );
+    return s;
+  }
+
+  /**
+   * 卡片右侧的详情图标按钮。
+   *
+   * 卡片本身不再可点——展开/收起只有这一个入口。这样「能点的东西」在视觉上唯一，
+   * 也不会出现想选中卡片上的文字却把卡片收起来的意外。
+   * 展开状态挂在 `aria-expanded` 上，颜色变化由 CSS 根据它来做。
+   */
+  function detailButton(expanded, label, onClick) {
+    var b = button("", "detail-btn", onClick);
+    b.setAttribute("aria-expanded", expanded ? "true" : "false");
+    b.setAttribute("aria-label", (expanded ? "收起" : "展开") + label + "的详情");
+    b.title = expanded ? "收起详情" : "展开详情";
+    b.appendChild(infoIcon());
+    return b;
+  }
+
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function setStatus(text, kind) {
+    var s = $("status");
+    s.textContent = text || "";
+    s.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function errText(e) {
+    if (!e) return "出错了。";
+    return String(e.message || e);
+  }
+
+  function guard() {
+    if (state.busy) return true;
+    return false;
+  }
+
+  async function withBusy(fn) {
+    if (guard()) return;
+    state.busy = true;
+    try {
+      return await fn();
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  // ─────────────────────────── 读取与总渲染 ───────────────────────────
+
+  async function load(quiet) {
+    if (!api) {
+      setStatus("这个窗口没有 MCP 管理权限。", "err");
+      return;
+    }
+    try {
+      state.view = await api.read();
+      // 中转状态是附加信息，读不到不影响配置窗口本身。
+      state.relay = null;
+      if (typeof api.relayInfo === "function") {
+        try {
+          state.relay = await api.relayInfo();
+        } catch (e) {
+          state.relay = null;
+        }
+      }
+      if (!quiet) setStatus("");
+      render();
+    } catch (e) {
+      setStatus("读不到配置：" + errText(e), "err");
+    }
+  }
+
+  function render() {
+    var view = state.view;
+    if (!view) return;
+
+    var banner = $("configError");
+    if (view.configError) {
+      banner.textContent = "配置文件现在读不出来，先把它修好，窗口才能保存：\n" + view.configError;
+      banner.classList.remove("hidden");
+      $("add").disabled = true;
+    } else {
+      banner.classList.add("hidden");
+      $("add").disabled = false;
+    }
+
+    renderRelay();
+    renderList(view);
+    renderEditor();
+  }
+
+  /**
+   * Kivai 自己作为 MCP 服务端的那一块。
+   *
+   * 它和下面列表的方向相反：列表是 Kivai 去连别人（mcp.json / 本地插件），
+   * 这里是别的 Agent 来连 Kivai。所以单独放一块、只读，开关在插件卡片上。
+   * 交互和本地插件卡一致：默认收起，点右侧的详情图标展开。
+   */
+  function renderRelay() {
+    var box = $("relay");
+    clear(box);
+    var info = state.relay;
+    if (!info) return;
+
+    var expanded = !!state.relayExpanded;
+    var card = el("div", "card" + (info.enabled ? "" : " off"));
+    var head = el("div", "card-head plugin-head");
+    head.appendChild(el("div", "card-name", "本机 Agent 中转"));
+    head.appendChild(el("span", "badge plugin", "插件"));
+    head.appendChild(el("span", "badge", "服务端"));
+    head.appendChild(
+      el(
+        "span",
+        "badge " + (info.enabled ? "on" : "off"),
+        info.enabled ? "已启用" : "已停用"
+      )
+    );
+    if (info.degraded) head.appendChild(el("span", "badge warn", "⚠ 降级"));
+    head.appendChild(el("div", "grow"));
+
+    function toggle() {
+      state.relayExpanded = !state.relayExpanded;
+      // 只重画中转卡片，别碰下面正在编辑的列表。
+      renderRelay();
+    }
+    head.appendChild(detailButton(expanded, "本机 Agent 中转", toggle));
+    card.appendChild(head);
+
+    if (!expanded) {
+      box.appendChild(card);
+      return;
+    }
+
+    var body = el("div", "relay-body");
+    function row(k, v, cls) {
+      var line = el("div", "relay-row");
+      line.appendChild(el("span", "k", k));
+      line.appendChild(el("span", "v" + (cls ? " " + cls : ""), v));
+      body.appendChild(line);
+    }
+
+    row(
+      "监听",
+      info.enabled
+        ? info.running
+          ? "127.0.0.1:" + info.port
+          : "已启用，但监听没起来"
+        : "未启用（端口不开，其他 Agent 连不进来）"
+    );
+    if (info.enabled) row("接入地址", info.agentUrl, "mono");
+    row("配置文件", info.configPath, "mono");
+    row(
+      "WorkBuddy 连接器",
+      info.adapterDir + (info.workbuddyConnectorReady ? "（已生成）" : "（未生成）"),
+      info.workbuddyConnectorReady ? "relay-ready" : "relay-missing"
+    );
+    row(
+      "通用连接器",
+      info.genericAdapterDir + (info.genericConnectorReady ? "（已生成）" : "（未生成）"),
+      info.genericConnectorReady ? "relay-ready" : "relay-missing"
+    );
+    if (info.degraded) {
+      body.appendChild(el("div", "problem", "⚠ 中转本次是降级运行：" + info.degraded));
+    }
+    body.appendChild(
+      el(
+        "div",
+        "hint-line",
+        "开关在「扩展 → 开元插件 → MCP → 本机 Agent 中转」；这里只读。" +
+          "它和下面那些出站服务器是两回事。"
+      )
+    );
+
+    var foot = el("div", "card-foot");
+    foot.appendChild(
+      button("打开中转文件夹", "small", function () {
+        if (typeof api.relayDirOpen !== "function") {
+          setStatus("这个窗口不能打开中转文件夹。", "err");
+          return;
+        }
+        api.relayDirOpen().catch(function (e) {
+          setStatus("打开中转文件夹失败：" + errText(e), "err");
+        });
+      })
+    );
+    body.appendChild(foot);
+    card.appendChild(body);
+    box.appendChild(card);
+  }
+
+  function renderList(view) {
+    var list = $("list");
+    clear(list);
+    if (view.servers.length === 0) {
+      if (!view.configError) {
+        var empty = el("div", "empty");
+        empty.appendChild(el("div", "", "还没有服务器。"));
+        empty.appendChild(el("div", "", "云端 HTTP 服务器点右上角「添加云端服务器」；本地 MCP 一律做成插件包，装好之后会出现在这里。"));
+        list.appendChild(empty);
+      }
+      return;
+    }
+    view.servers.forEach(function (server) {
+      list.appendChild(server.source === "plugin" ? pluginCard(server) : serverCard(server));
+    });
+  }
+
+  // 本地 MCP 插件：默认收起，点右侧详情图标展开命令、环境变量和测试。
+  function pluginCard(server) {
+    var expanded = !!state.expanded[server.name];
+    var card = el("div", "card" + (server.pluginEnabled ? "" : " off"));
+
+    var head = el("div", "card-head plugin-head");
+    head.appendChild(el("div", "card-name", server.packageName || server.name));
+    head.appendChild(el("span", "badge plugin", "插件"));
+    head.appendChild(el("span", "badge", "stdio"));
+    head.appendChild(el("span", "badge " + (server.pluginEnabled ? "on" : "off"), server.pluginEnabled ? "已启用" : "已停用"));
+    if (server.problem) head.appendChild(el("span", "badge warn", "⚠ 有问题"));
+    head.appendChild(el("div", "grow"));
+
+    function toggle() {
+      state.expanded[server.name] = !state.expanded[server.name];
+      // 只重画列表，别把正在编辑的云端表单冲掉。
+      renderList(state.view);
+    }
+    head.appendChild(detailButton(expanded, server.packageName || server.name, toggle));
+    card.appendChild(head);
+
+    if (!expanded) return card;
+
+    var body = el("div", "card-body");
+    var summary = el("div", "summary mono");
+    summary.textContent = ([server.command].concat(server.args || []).filter(Boolean).join(" ") || "（没有启动命令）");
+    summary.title = summary.textContent;
+    body.appendChild(summary);
+    body.appendChild(el("div", "hint-line mono", "内部名：" + server.name + (server.pluginEnabled ? "" : " · 开关在扩展面板里")));
+
+    if (server.problem) {
+      body.appendChild(el("div", "problem", "⚠ " + server.problem));
+    }
+
+    var disabled = !!(state.view && state.view.configError);
+    var envBox = el("div", "plugin-env");
+    var envInputs = [];
+    // 在 foot 里赋值。syncSave 可能在它之前被 input 事件触发，所以先占个位。
+    var save = null;
+
+    // 保存按钮只在「有可改的值」且「值真的变了」时才可点：
+    // - 插件没声明 env（envInputs 为空）时点了也只会写回一个空对象，白跑一次磁盘写；
+    // - 值没动时点了没有意义，还容易让人以为「不点就不生效」。
+    // 保存成功后 saveLocalEnv 会重新 load，卡片按新值重建，基线随之更新，
+    // 按钮自然回到置灰——不需要在保存回调里手动重置状态。
+    function syncSave() {
+      if (!save) return;
+      if (disabled || envInputs.length === 0) {
+        save.disabled = true;
+        return;
+      }
+      var dirty = false;
+      for (var i = 0; i < envInputs.length; i += 1) {
+        if (envInputs[i].value !== envInputs[i].dataset.initial) {
+          dirty = true;
+          break;
+        }
+      }
+      save.disabled = !dirty;
+      save.title = dirty ? "" : "值没有改动";
+    }
+
+    (server.env || []).forEach(function (pair) {
+      var row = el("div", "kvrow");
+      var k = el("input", "k");
+      k.value = pair.key;
+      k.disabled = true;
+      k.title = "变量名由插件声明，不能改";
+      var v = el("input", "v");
+      v.type = "password";
+      v.value = pair.value || "";
+      // 基线记的是「已保存的值」。保存成功后 saveLocalEnv 会重新 load，
+      // 卡片按新值重建，这个基线也就跟着更新了。
+      v.dataset.initial = v.value;
+      v.placeholder = "值（可写 ${变量名}）";
+      v.setAttribute("data-env-key", pair.key);
+      v.addEventListener("input", syncSave);
+      envInputs.push(v);
+      var eye = button("显示", "small eye", function () {
+        var shown = v.type === "text";
+        v.type = shown ? "password" : "text";
+        eye.textContent = shown ? "显示" : "隐藏";
+      });
+      row.appendChild(k);
+      row.appendChild(v);
+      row.appendChild(eye);
+      envBox.appendChild(row);
+    });
+    body.appendChild(envBox);
+
+    var foot = el("div", "card-foot");
+    var test = button("测试连接", "small", function () { testPlugin(server, test); });
+    save = button("保存环境变量", "small", function () { saveLocalEnv(server, save); });
+    var config = button("配置文件", "small", function () { openPluginConfig(server, config); });
+    config.title = "点击打开";
+    foot.appendChild(test);
+    foot.appendChild(save);
+    if (!(server.env || []).length) {
+      foot.appendChild(el("span", "allow-hint", "这个插件没有声明环境变量。"));
+    }
+    // 配置文件按钮固定在最右侧。
+    foot.appendChild(el("div", "grow"));
+    foot.appendChild(config);
+    if (disabled) {
+      test.disabled = true;
+    }
+    // 初值永远「没有改动」：新打开或刚保存完的卡片，保存按钮就该是灰的。
+    syncSave();
+    body.appendChild(foot);
+    card.appendChild(body);
+    return card;
+  }
+
+  function serverCard(server) {
+    var card = el("div", "card" + (server.enabled ? "" : " off"));
+
+    var head = el("div", "card-head");
+    head.appendChild(el("div", "card-name", server.name));
+    head.appendChild(el("span", "badge", server.transport));
+    head.appendChild(el("div", "grow"));
+
+    // 每台云端服务器自己的启停开关。关掉这一行，下一轮就不连它；
+    // 没有另外的总开关，开不开只看这一行（本地插件看插件卡）。
+    var toggle = el("label", "row-toggle");
+    toggle.title = server.enabled ? "关闭这台服务器" : "打开这台服务器";
+    var sw = el("span", "switch");
+    var cb = el("input");
+    cb.type = "checkbox";
+    cb.checked = !!server.enabled;
+    cb.setAttribute("aria-label", (server.enabled ? "停用" : "启用") + "「" + server.name + "」");
+    var track = el("span", "track");
+    sw.appendChild(cb);
+    sw.appendChild(track);
+    toggle.appendChild(sw);
+    toggle.appendChild(el("span", "", server.enabled ? "已启用" : "已停用"));
+    cb.addEventListener("change", function () { toggleServerCard(server, cb); });
+    head.appendChild(toggle);
+    card.appendChild(head);
+
+    var summary = el("div", "summary mono");
+    summary.textContent = server.transport === "http"
+      ? (server.url || "（没有地址）")
+      : ([server.command].concat(server.args || []).filter(Boolean).join(" ") || "（没有启动命令）");
+    summary.title = summary.textContent;
+    card.appendChild(summary);
+
+    // 文件里的 stdio 是旧写法：本地服务器现在一律做成 MCP 插件。这里只保留
+    // 测试和删除，编辑能力跟着插件行走（插件行里改声明过的环境变量）。
+    var legacyStdio = server.source !== "plugin" && server.transport === "stdio";
+    var canEdit = server.source !== "plugin" && server.transport === "http";
+    if (legacyStdio) {
+      card.appendChild(el("div", "hint-line", "旧式 stdio 服务器：窗口里不再编辑。要做成 MCP 插件，装好后在插件行里改环境变量；不用了就删掉这条。"));
+    }
+
+    if (server.problem) {
+      card.appendChild(el("div", "problem", "⚠ " + server.problem));
+    }
+
+    var foot = el("div", "card-foot");
+    var edit = canEdit ? button("编辑", "small", function () { openEditor(server); }) : null;
+    var test = button("测试连接", "small", function () { testServer(server, test); });
+    var del = button("删除", "small danger", function () { deleteServer(server); });
+    if (state.view && state.view.configError) {
+      // 文件读不懂时不给写：开关也不能动，否则会把读不懂的内容覆盖掉。
+      cb.disabled = true;
+      toggle.title = "配置文件现在读不出来，先把它修好";
+      if (edit) edit.disabled = true;
+      test.disabled = true;
+      del.disabled = true;
+    }
+    if (edit) foot.appendChild(edit);
+    foot.appendChild(test);
+    foot.appendChild(del);
+    if ((server.allowRules || []).length) {
+      foot.appendChild(el("span", "allow-hint", "已放行 " + server.allowRules.length + " 个工具"));
+    }
+    card.appendChild(foot);
+    return card;
+  }
+
+  // 单台云端服务器（或文件里遗留的 stdio 行）的启停。
+  // 只改这一个字段，不碰命令、请求头、放行规则。
+  async function toggleServerCard(server, cb) {
+    var next = cb.checked;
+    if (guard()) {
+      cb.checked = !next;
+      return;
+    }
+    cb.disabled = true;
+    await withBusy(async function () {
+      try {
+        await api.setEnabled(server.name, next);
+        await load(true);
+        setStatus(
+          next
+            ? "已启用「" + server.name + "」，下一轮对话生效。"
+            : "已停用「" + server.name + "」，下一轮不再连接。",
+          "ok"
+        );
+      } catch (e) {
+        cb.checked = !next;
+        cb.disabled = false;
+        setStatus(errText(e), "err");
+      }
+    });
+  }
+
+  // ─────────────────────────── 编辑器 ───────────────────────────
+
+  function openEditor(server) {
+    if (server && server.transport !== "http") {
+      setStatus("旧式 stdio 服务器不能在窗口里编辑；请做成 MCP 插件后再改环境变量。", "err");
+      return;
+    }
+    state.editing = server
+      ? {
+          originalName: server.name,
+          name: server.name,
+          enabled: server.enabled,
+          url: server.url || "",
+          headers: (server.headers || []).slice(),
+          allowRules: (server.allowRules || []).slice(),
+          migrateAllow: true
+        }
+      : {
+          originalName: null,
+          name: "",
+          enabled: true,
+          url: "",
+          headers: [],
+          allowRules: [],
+          migrateAllow: true
+        };
+    renderEditor();
+    var box = $("editor");
+    if (box.firstChild) {
+      var name = box.querySelector("input[data-field=name]");
+      if (name) name.focus();
+    }
+  }
+
+  function closeEditor() {
+    state.editing = null;
+    renderEditor();
+  }
+
+  function fieldInput(field, value, placeholder, type) {
+    var input = el("input");
+    input.type = type || "text";
+    input.value = value || "";
+    input.placeholder = placeholder || "";
+    input.setAttribute("data-field", field);
+    return input;
+  }
+
+  function renderEditor() {
+    var box = $("editor");
+    clear(box);
+    var draft = state.editing;
+    if (!draft) return;
+    if (state.view && state.view.configError) return;
+
+    var wrap = el("div", "editor");
+    wrap.appendChild(el("h2", "", draft.originalName ? "编辑服务器" : "添加服务器"));
+    wrap.appendChild(el("div", "field-note", "只添加云端 HTTP（Streamable HTTP）服务器。本地 stdio 服务器请做成 MCP 插件。"));
+
+    var grid = el("div", "grid");
+
+    function addRow(label, control) {
+      grid.appendChild(el("label", "", label));
+      grid.appendChild(control);
+    }
+
+    addRow("名字", fieldInput("name", draft.name, "这台服务器在工具名里的前缀，例如 github"));
+
+    var httpBox = el("div", "kvbox");
+    httpBox.appendChild(fieldInput("url", draft.url, "https://example.com/mcp"));
+    httpBox.appendChild(kvLabel("请求头", "headers", draft.headers));
+    addRow("服务器地址", httpBox);
+
+    // 改名迁移
+    if (draft.originalName && draft.allowRules.length) {
+      var migrate = el("div", "checkline");
+      var mc = el("input");
+      mc.type = "checkbox";
+      mc.checked = draft.migrateAllow;
+      mc.setAttribute("data-field", "migrateAllow");
+      migrate.appendChild(mc);
+      var mt = el("div");
+      mt.appendChild(el("div", "", "改名后把这 " + draft.allowRules.length + " 条放行规则迁移到新名字；不勾选的话旧规则会留在文件里但不再生效。"));
+      var rl = el("div", "rules");
+      draft.allowRules.forEach(function (rule) { rl.appendChild(el("div", "mono", rule)); });
+      mt.appendChild(rl);
+      migrate.appendChild(mt);
+      addRow("放行规则", migrate);
+    }
+
+    wrap.appendChild(grid);
+
+    var actions = el("div", "editor-actions");
+    actions.appendChild(button("保存", "primary", saveEditor));
+    actions.appendChild(button("测试连接", "", function () { testDraft(saveButton); }));
+    var cancel = button("取消", "", closeEditor);
+    actions.appendChild(cancel);
+    wrap.appendChild(actions);
+
+    var testOut = el("div", "test-out hidden");
+    testOut.id = "editorTest";
+    wrap.appendChild(testOut);
+
+    var error = el("div", "editor-error hidden");
+    error.id = "editorError";
+    wrap.appendChild(error);
+
+    var saveButton = actions.firstChild;
+    box.appendChild(wrap);
+  }
+
+  function kvLabel(title, kind, pairs) {
+    var box = el("div", "kvbox");
+    var rows = el("div", "kvrows");
+    rows.setAttribute("data-kind", kind);
+    box.appendChild(rows);
+
+    (pairs || []).forEach(function (pair) {
+      rows.appendChild(kvRow(kind, pair.key, pair.value));
+    });
+
+    var add = button("+ 添加" + title, "small", function () {
+      rows.appendChild(kvRow(kind, "", ""));
+    });
+    box.appendChild(add);
+    return box;
+  }
+
+  function kvRow(kind, key, value) {
+    var row = el("div", "kvrow");
+    var k = el("input");
+    k.className = "k";
+    k.value = key || "";
+    k.placeholder = kind === "env" ? "变量名" : "头名";
+    var v = el("input");
+    v.className = "v";
+    v.type = "password";
+    v.value = value || "";
+    v.placeholder = "值（可写 ${变量名}）";
+    var eye = button("显示", "small eye", function () {
+      var shown = v.type === "text";
+      v.type = shown ? "password" : "text";
+      eye.textContent = shown ? "显示" : "隐藏";
+    });
+    var rm = button("移除", "small", function () {
+      if (row.parentNode) row.parentNode.removeChild(row);
+    });
+    row.appendChild(k);
+    row.appendChild(v);
+    row.appendChild(eye);
+    row.appendChild(rm);
+    return row;
+  }
+
+  function readPairs(kind) {
+    var out = [];
+    var rows = document.querySelectorAll('.kvrows[data-kind="' + kind + '"] .kvrow');
+    for (var i = 0; i < rows.length; i += 1) {
+      var k = rows[i].querySelector(".k").value.trim();
+      var v = rows[i].querySelector(".v").value;
+      if (k === "" && v === "") continue;
+      out.push({ key: k, value: v });
+    }
+    return out;
+  }
+
+  function readEditorInput() {
+    var draft = state.editing;
+    if (!draft) return null;
+    var get = function (field) { return document.querySelector('[data-field="' + field + '"]'); };
+    var name = get("name").value.trim();
+    var migrateEl = get("migrateAllow");
+    return {
+      originalName: draft.originalName,
+      name: name,
+      transport: "http",
+      // 启停不放在编辑表单里：卡片上的开关直接改这一行。保存时沿用原值，
+      // 新建的默认启用（随后可在卡片上关掉）。
+      enabled: draft.enabled,
+      url: get("url").value.trim(),
+      headers: readPairs("headers"),
+      migrateAllow: migrateEl ? migrateEl.checked : true
+    };
+  }
+
+  function editorError(text) {
+    var box = $("editorError");
+    if (!box) return;
+    box.textContent = text || "";
+    box.classList.toggle("hidden", !text);
+  }
+
+  async function saveEditor() {
+    if (guard()) return;
+    editorError("");
+    var input;
+    try {
+      input = readEditorInput();
+    } catch (e) {
+      editorError(errText(e));
+      return;
+    }
+    await withBusy(async function () {
+      var buttons = document.querySelectorAll("#editor button");
+      for (var i = 0; i < buttons.length; i += 1) buttons[i].disabled = true;
+      try {
+        await api.save(input);
+        state.editing = null;
+        await load(true);
+        setStatus("已保存「" + input.name + "」。下一轮对话生效。", "ok");
+      } catch (e) {
+        editorError(errText(e));
+      } finally {
+        var again = document.querySelectorAll("#editor button");
+        for (var j = 0; j < again.length; j += 1) again[j].disabled = false;
+        if (input && input.originalName) {
+          // 编辑失败时保留表单内容：render 没被调过，DOM 还在。
+        }
+      }
+    });
+  }
+
+  // ─────────────────────────── 测试 ───────────────────────────
+
+  function viewToInput(server) {
+    return {
+      originalName: server.name,
+      name: server.name,
+      transport: server.transport,
+      enabled: server.enabled,
+      command: server.command || "",
+      args: server.args || [],
+      env: server.env || [],
+      headers: server.headers || [],
+      url: server.url || "",
+      migrateAllow: true
+    };
+  }
+
+  async function testServer(server, trigger) {
+    if (guard()) return;
+    if (trigger) trigger.disabled = true;
+    setStatus("正在连接「" + server.name + "」…（最多 35 秒）");
+    await withBusy(async function () {
+      try {
+        var result = await api.test(viewToInput(server));
+        setStatus("");
+        showTestResult(server.name, result);
+      } catch (e) {
+        setStatus(errText(e), "err");
+      } finally {
+        if (trigger) trigger.disabled = false;
+      }
+    });
+  }
+
+  // 本地插件：测试走 api.pluginTest（后端在包根目录里起进程，和运行时一致）。
+  async function testPlugin(server, trigger) {
+    if (guard()) return;
+    if (trigger) trigger.disabled = true;
+    setStatus("正在连接「" + (server.packageName || server.name) + "」…（最多 35 秒）");
+    await withBusy(async function () {
+      try {
+        var result = await api.pluginTest(server.name);
+        setStatus("");
+        showTestResult(server.packageName || server.name, result);
+      } catch (e) {
+        setStatus(errText(e), "err");
+      } finally {
+        if (trigger) trigger.disabled = false;
+      }
+    });
+  }
+
+  // 用系统默认程序打开这个插件包自己的 extension.json。
+  async function openPluginConfig(server, trigger) {
+    if (trigger) trigger.disabled = true;
+    try {
+      await api.pluginConfigOpen(server.name);
+      setStatus("已经用默认程序打开「" + (server.packageName || server.name) + "」的 extension.json。", "ok");
+    } catch (e) {
+      setStatus(errText(e), "err");
+    } finally {
+      if (trigger) trigger.disabled = false;
+    }
+  }
+
+  // 只提交清单声明过的键；后端还会再按清单核一遍，界面上加不了新键。
+  async function saveLocalEnv(server, trigger) {
+    if (guard()) return;
+    var card = trigger.closest(".card");
+    var rows = card ? card.querySelectorAll("[data-env-key]") : [];
+    var env = [];
+    for (var i = 0; i < rows.length; i += 1) {
+      env.push({ key: rows[i].getAttribute("data-env-key"), value: rows[i].value });
+    }
+    if (trigger) trigger.disabled = true;
+    await withBusy(async function () {
+      try {
+        await api.localEnvSave(server.name, env);
+        await load(true);
+        setStatus("已保存「" + (server.packageName || server.name) + "」的环境变量，下一轮对话生效。", "ok");
+      } catch (e) {
+        setStatus(errText(e), "err");
+        if (trigger) trigger.disabled = false;
+      }
+    });
+  }
+
+  async function testDraft(trigger) {
+    if (guard()) return;
+    editorError("");
+    var input;
+    try {
+      input = readEditorInput();
+    } catch (e) {
+      editorError(errText(e));
+      return;
+    }
+    var out = $("editorTest");
+    if (out) {
+      out.className = "test-out";
+      out.textContent = "正在连接…（最多 35 秒）";
+      out.classList.remove("hidden");
+    }
+    if (trigger) trigger.disabled = true;
+    await withBusy(async function () {
+      try {
+        var result = await api.test(input);
+        if (out) {
+          out.className = "test-out " + (result.ok ? "ok" : "err");
+          renderTestText(out, result);
+        }
+      } catch (e) {
+        if (out) {
+          out.className = "test-out err";
+          out.textContent = errText(e);
+        }
+      } finally {
+        if (trigger) trigger.disabled = false;
+      }
+    });
+  }
+
+  function renderTestText(box, result) {
+    clear(box);
+    if (result.ok) {
+      box.appendChild(el("div", "", "连接成功，找到 " + result.toolCount + " 个工具（" + result.elapsedMs + " ms）。"));
+      if (result.toolNames && result.toolNames.length) {
+        var ul = el("ul", "tool-names");
+        result.toolNames.forEach(function (name) { ul.appendChild(el("li", "mono", name)); });
+        box.appendChild(ul);
+        if (result.truncated) box.appendChild(el("div", "", "只列出了前 " + result.toolNames.length + " 个。"));
+      }
+    } else {
+      box.appendChild(el("div", "", "连接失败（" + result.elapsedMs + " ms）："));
+      box.appendChild(el("div", "mono", result.error || "没有更多信息。"));
+    }
+  }
+
+  function showTestResult(name, result) {
+    var body = el("div");
+    var out = el("div", "test-out " + (result.ok ? "ok" : "err"));
+    renderTestText(out, result);
+    body.appendChild(out);
+    showDialog({
+      title: "测试连接：" + name,
+      body: body,
+      actions: [{ label: "关闭", primary: true }]
+    });
+  }
+
+  // ─────────────────────────── 删除 / 撤销放行 ───────────────────────────
+
+  async function deleteServer(server) {
+    if (guard()) return;
+    var rules = server.allowRules || [];
+    var body = el("div");
+    body.appendChild(el("p", "", "删掉服务器「" + server.name + "」的整段配置。这个操作不能撤销。"));
+    var res = await showDialog({
+      title: "删除服务器「" + server.name + "」？",
+      body: body,
+      rules: rules,
+      check: rules.length ? { label: "同时删除这 " + rules.length + " 条放行规则", checked: true } : null,
+      actions: [
+        { label: "取消" },
+        { label: "删除", primary: false, danger: true, value: "go" }
+      ]
+    });
+    if (res.value !== "go") return;
+    await withBusy(async function () {
+      try {
+        var removed = await api.remove(server.name, !!(rules.length && res.checked));
+        await load(true);
+        var msg = "已删除「" + server.name + "」，下一轮对话生效。";
+        if (removed && removed.length) msg += "同时撤销了 " + removed.length + " 条放行规则。";
+        setStatus(msg, "ok");
+      } catch (e) {
+        setStatus(errText(e), "err");
+      }
+    });
+  }
+
+  // ─────────────────────────── 自建对话框（沙箱里没有 window.confirm）───────────────────────────
+
+  function showDialog(opts) {
+    return new Promise(function (resolve) {
+      var overlay = $("overlay");
+      clear(overlay);
+      lastFocus = document.activeElement;
+
+      var dialog = el("div", "dialog");
+      dialog.setAttribute("role", "dialog");
+      dialog.appendChild(el("h3", "", opts.title || ""));
+
+      if (opts.body) dialog.appendChild(opts.body);
+
+      if (opts.rules && opts.rules.length) {
+        var rules = el("div", "rules");
+        opts.rules.forEach(function (rule) {
+          rules.appendChild(el("div", "mono", rule));
+        });
+        dialog.appendChild(rules);
+      }
+
+      var check = null;
+      if (opts.check) {
+        var line = el("label", "checkline");
+        check = el("input");
+        check.type = "checkbox";
+        check.checked = !!opts.check.checked;
+        line.appendChild(check);
+        line.appendChild(el("span", "", opts.check.label || ""));
+        dialog.appendChild(line);
+      }
+
+      var actions = el("div", "dialog-actions");
+      var settled = false;
+      function finish(value) {
+        if (settled) return;
+        settled = true;
+        overlay.classList.add("hidden");
+        document.removeEventListener("keydown", onKey);
+        overlay.removeEventListener("mousedown", onBackdrop);
+        clear(overlay);
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+        resolve({ value: value, checked: check ? check.checked : false });
+      }
+      function onKey(e) {
+        if (e.key === "Escape") finish("");
+      }
+      function onBackdrop(e) {
+        if (e.target === overlay) finish("");
+      }
+      document.addEventListener("keydown", onKey);
+
+      (opts.actions || []).forEach(function (action) {
+        var cls = action.primary ? "primary" : (action.danger ? "danger solid" : "");
+        var b = button(action.label, cls, function () {
+          finish(action.value === undefined ? action.label : action.value);
+        });
+        actions.appendChild(b);
+        if (action.primary) {
+          setTimeout(function () { b.focus(); }, 0);
+        }
+      });
+      dialog.appendChild(actions);
+      overlay.appendChild(dialog);
+      overlay.classList.remove("hidden");
+      overlay.addEventListener("mousedown", onBackdrop);
+    });
+  }
+
+  // ─────────────────────────── 入口 ───────────────────────────
+
+  $("refresh").addEventListener("click", function () {
+    setStatus("正在重新读取…");
+    load();
+  });
+  $("openConfig").addEventListener("click", async function () {
+    try {
+      await api.openConfig();
+      setStatus("已经用默认程序打开 mcp.json；改完点「重新读取」。", "ok");
+    } catch (e) {
+      setStatus(errText(e), "err");
+    }
+  });
+  $("add").addEventListener("click", function () {
+    if (state.view && state.view.configError) {
+      setStatus("配置文件读不出来时不能添加，先修好它。", "err");
+      return;
+    }
+    openEditor(null);
+    setStatus("");
+  });
+
+  if (!api) {
+    $("add").disabled = true;
+    $("refresh").disabled = true;
+    $("openConfig").disabled = true;
+    setStatus("只能从「扩展 → 工具 → 开元工具 → MCP → MCP 配置」打开这个窗口。", "err");
+    return;
+  }
+
+  load();
+})();
+</script>
+<script>
+  // 页面标题行右侧的 ×：走宿主桥关掉这个内嵌工具进程。
+  // 页面上没有其它关闭入口（工具视图外层那条头已经取消，用户 2026-12-12）。
+  (function () {
+    var close = document.getElementById("closeTool");
+    if (!close) return;
+    close.addEventListener("click", function () {
+      if (window.kivai && window.kivai.window) {
+        window.kivai.window.close().catch(function () {});
+      }
+    });
+  })();
+</script>
+</body>
+</html>

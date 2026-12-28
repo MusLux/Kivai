@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN" data-kivai-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主题</title>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="m" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#7C9CFF"/>
+          <stop offset="1" stop-color="#B85CF6"/>
+        </linearGradient>
+      </defs>
+      <path d="M12 2.75a9.25 9.25 0 1 0 0 18.5c1.16 0 1.8-.76 1.8-1.66 0-.62-.3-1.06-.3-1.58 0-.9.72-1.6 1.72-1.6h1.2a4.58 4.58 0 0 0 4.58-4.58c0-5.04-4.1-9.08-9.16-9.08Z" stroke="url(#m)" stroke-width="1.7" stroke-linejoin="round"/>
+      <circle cx="7.9" cy="9.1" r="1.35" fill="#7C9CFF"/>
+      <circle cx="12" cy="7" r="1.35" fill="#9A7CFB"/>
+      <circle cx="16.1" cy="9.1" r="1.35" fill="#B85CF6"/>
+      <circle cx="8.7" cy="13.7" r="1.35" fill="#C77CF7"/>
+    </svg>
+    <div class="head-text">
+      <h1>主题</h1>
+      <p class="hint">只换背景图和字体，不动文案、按钮和布局。选图、拖滑块、换字体都是立刻生效。</p>
+    </div>
+    <button id="closeTool" class="tool-close" type="button" aria-label="关闭工具" title="关闭工具">✕</button>
+  </header>
+
+  <!-- 标题行固定，只有这里面的内容滚动（用户 2026-12-12 定）。 -->
+  <div class="contents">
+  <section class="card">
+    <h2>背景图</h2>
+    <div class="row">
+      <button id="pick" class="btn">选择图片…</button>
+      <button id="clearBg" class="btn ghost">移除背景图</button>
+      <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+    <div id="preview" class="preview"><span class="muted">正在读取当前背景…</span></div>
+  </section>
+
+  <section class="card">
+    <h2>铺法</h2>
+    <div class="select-wrap">
+      <select id="fit" class="input">
+        <option value="cover">铺满裁切</option>
+        <option value="contain">完整显示</option>
+        <option value="center">居中原始尺寸</option>
+        <option value="repeat">平铺</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>浓度</h2>
+      <button id="densityDefault" class="btn tiny">默认</button>
+    </div>
+    <label class="slider">
+      <span>背景不透明度</span>
+      <input id="opacity" type="range" min="0.3" max="1" step="0.01" value="0.85">
+      <output id="opacityVal">0.85</output>
+    </label>
+    <label class="slider">
+      <span>遮罩浓度</span>
+      <input id="scrim" type="range" min="0" max="0.9" step="0.01" value="0.35">
+      <output id="scrimVal">0.35</output>
+    </label>
+    <label class="slider">
+      <span>面板底色</span>
+      <input id="surface" type="range" min="0.55" max="0.98" step="0.01" value="0.82">
+      <output id="surfaceVal">0.82</output>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>字体</h2>
+    <div class="select-wrap">
+      <select id="font" class="input"></select>
+    </div>
+    <p id="fontPreview" class="font-sample">字体预览 Aa 0123 中文示例</p>
+    <p id="fontNote" class="note"></p>
+  </section>
+
+  <footer class="actions">
+    <p id="status" class="status"></p>
+    <button id="reset" class="btn danger right">恢复默认</button>
+  </footer>
+  </div>
+</main>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

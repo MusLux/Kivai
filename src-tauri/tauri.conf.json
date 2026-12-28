@@ -1,0 +1,62 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Kivai",
+  "mainBinaryName": "Kivai",
+  "version": "1.0.0",
+  "identifier": "com.kivai.app",
+  "build": {
+    "beforeDevCommand": "node scripts/copy-builtin.mjs && npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build && node scripts/copy-builtin.mjs",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Kivai（开元）",
+        "decorations": false,
+        "width": 1200,
+        "height": 820,
+        "minWidth": 720,
+        "minHeight": 560,
+        "center": true,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "Kivai",
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "builtin/ExtensionTool": "ExtensionTool",
+      "builtin/ExtensionPlugin": "ExtensionPlugin",
+      "builtin/modules.json": "builtin-modules.json",
+      "builtin/titlebar.json": "builtin-titlebar.json",
+      "resources/embedding": "embedding",
+      "../docs": "docs"
+    },
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "installerHooks": "nsis-hooks.nsh"
+      }
+    }
+  }
+}

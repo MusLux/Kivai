@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "kind": "tool",
+  "id": "kivai_terminal",
+  "name": "终端",
+  "version": "0.1.0",
+  "description": "只由你亲手操作的终端（PowerShell / cmd）；模型看不到，也不能驱动它。",
+  "icon": "icon.svg",
+  "default_enabled": true,
+  "capabilities": [],
+  "ui": {
+    "mode": "terminal",
+    "host": "embedded",
+    "title": "终端",
+    "width": 900,
+    "height": 600,
+    "min_width": 420,
+    "min_height": 240
+  },
+  "actions": []
+}

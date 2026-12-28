@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "kind": "tool",
+  "id": "kivai_appearance",
+  "name": "主题",
+  "version": "2.0.0",
+  "description": "换 Kivai 主窗口的背景图、不透明度和字体。",
+  "icon": "icon.svg",
+  "capabilities": ["appearance.apply"],
+  "ui": {
+    "mode": "html",
+    "host": "embedded",
+    "entry": "ui/index.html",
+    "title": "主题"
+  },
+  "actions": []
+}

@@ -1,0 +1,24 @@
+# 全仓库统一 LF 换行符。
+#
+# 为什么需要这个文件：Windows 上 `core.autocrlf=true` 很常见，而仓库里的源文件实际是 LF。
+# 两者凑在一起，git 只要做过一次 checkout，整个工作区就会被翻成 CRLF —— 后果有两个，
+# 都不明显但都会浪费人时间：
+#
+# 1. `git diff` 会显示「整个文件都改了」，真实改动埋在里面看不出来；
+# 2. 基于行内容精确匹配的编辑/工具会因为行尾对不上而失配。
+#
+# 所以这里把仓库和工作区都钉成 LF，跟 autocrlf 的默认行为正面对抗。
+* text=auto eol=lf
+
+# 二进制资源不要让 git 去猜编码，也别做换行符转换。
+*.png  binary
+*.ico  binary
+*.icns binary
+
+# 模型与模型元数据按原始字节进出：扩展清单用 SHA-256 锁定文件内容，不能做换行转换。
+*.onnx binary
+*.data binary
+*.model binary
+*.zip binary
+*.wav  binary
+tts-pack/kivai_tts_moss_nano/models/*.json binary

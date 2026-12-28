@@ -1,0 +1,194 @@
+[package]
+name = "kivai"
+version = "1.0.0"
+description = "Kivai（开元）—— 友好的 AI 界面交互工具"
+authors = ["you"]
+edition = "2024"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "kivai_lib"
+# 只要 rlib：`cargo test --lib` 和 exe 都链它。`staticlib` / `cdylib` 是给
+# iOS / Android 的（桌面版根本用不上），留着的话 `cargo build --release` 会把
+# 同一份代码**再各链接一次**——release 下每次都是一整趟 LTO，白白多等两遍。
+# 以后真要出移动端，再把它们加回来。
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# 窗口无边框，标题栏由前端自绘；运行时不解码也不替换任何图标，
+# 任务栏和托盘直接用 exe 嵌的那份。所以不需要 `image-png` 特性。
+# `tray-icon` 是「关窗口只藏到托盘」要的：没有托盘图标，窗口一藏用户就
+# 再也找不回程序了。
+# `unstable` 只用于浏览器的 `Window::add_child`（一个窗口里挂多个 webview）。
+# Tauri 把它标成不稳定，但我们用的是其中最稳定的一条：主窗口下加/删子 webview。
+# `protocol-asset` 只给聊天里的视频预览用：asset 协议自带 HTTP Range（每次最多
+# 读 1 MB），<video> 拖进度条时不用把整段 300 MB 塞进内存。放行范围仍然由
+# `allow_media_root` / `media_video_path` 控制，见 `commands.rs`。
+tauri = { version = "2", features = ["tray-icon", "unstable", "protocol-asset"] }
+# 深度AI 的「选工作目录」用它的文件夹选择框。让用户手打 Windows 路径的体验太差
+# （反斜杠要转义、盘符大小写、尾斜杠……），而路径打错会让整个文件工具静默失效。
+tauri-plugin-dialog = "2"
+# 完成提醒：整个 Kivai 都不在前台、所有轮次跑完之后发一条 Windows 通知。
+# 只有 Rust 侧调用（见 `notify.rs`），前端不需要这个插件的 JS 包和权限。
+tauri-plugin-notification = "2"
+# 单实例：窗口藏到托盘之后，再从桌面快捷方式启动时只把已有窗口叫回来，
+# 不新开第二个进程和第二枚托盘图标。**必须第一个注册**（见 lib.rs）。
+tauri-plugin-single-instance = "2"
+# 记住上次的窗口大小（以及是否最大化），下次启动原样恢复。
+# 只记这两项、不记位置：换显示器或改分辨率之后，旧坐标可能把窗口放到屏幕外。
+tauri-plugin-window-state = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 模型服务商的配置文件（数据目录下的 `models.yml`）。只用到最基础的
+# 序列化/反序列化；YAML 是给人手改的，JSON 不行。
+serde_yaml = "0.9"
+# io-util 是 MCP 的 stdio 那一层要的：`ChildStdin` 上的 `write_all` / `flush`
+# 和 `BufReader` 读行都归它管。
+# `net` 是联网抓网页的 SSRF 检查要的：`lookup_host` 先把域名解析成 IP，
+# 再逐个别掉内网/回环/链路本地地址——只查字面量主机名挡不住 `127.0.0.1.nip.io`
+# 这种「域名解析到内网」的形状。
+tokio = { version = "1.53.3", features = ["macros", "rt-multi-thread", "sync", "time", "fs", "process", "io-util", "net"] }
+reqwest = { version = "0.13.5", features = ["json", "stream", "rustls", "multipart"] }
+futures-util = "0.3.34"
+# 云端实时语音（qwen3-asr-flash-realtime）走 WebSocket。reqwest 只做 HTTP，
+# 实时接口必须另起一层；rustls 和 reqwest 那边同一套根证书。
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
+async-trait = "0.1.92"
+tokio-util = "0.7.20"
+# 外部任务中转的 MCP 面。只有三条路径、一种编码（JSON）、一个方法（POST），
+# 用 hyper 的 http1 直接服务，不引 axum：少一层框架，出问题时能直接看到
+# 「哪一行没回」。
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+eventsource-stream = "0.2.3"
+# 抓回来的网页不一定是 UTF-8（国内站点 GBK/GB18030 很常见）。直接按 UTF-8 解
+# 会把整页变成乱码，而乱码喂给提炼模型等于没抓。这个 crate 只做字符集解码，
+# 不碰网络，体积很小。
+encoding_rs = "0.8"
+# 本地文本文件的编码识别（见 `text_encoding`）。以前只有 UTF-8，解不开就按
+# GB18030 硬解：Big5 和 Shift_JIS 的文件要么满屏 `�`，要么被 GB18030 解成
+# 「看起来像字」的错字。chardetng 是 Firefox 用的探测器（Apache-2.0 OR MIT，
+# 纯 Rust），能把 GBK / Big5 / Shift_JIS / EUC-JP / EUC-KR 分开；它依赖的
+# encoding_rs、memchr、cfg-if 本来就在依赖树里，不新增传递依赖。
+# 只负责「猜是哪种编码」，真正的解码仍由 encoding_rs 做。
+chardetng = "1"
+# `kivai_grep` 的正则匹配和 glob 编译。它本来就在依赖树里（tokenizers 的
+# fancy-regex 那一支），直接引一下不会多编一份。只用到最基础的匹配，不开
+# unicode 之外的可选特性。
+regex = "1"
+thiserror = "2.0.21"
+rusqlite = { version = "0.40.2", features = ["bundled"] }
+uuid = { version = "1.28.0", features = ["v4"] }
+# 扩展清单的指纹：用户给某个策略插件授权之后，清单改一个字就要重新授权。
+# 它只用来判「是不是同一份清单」，不是签名；sha2 本来就在依赖树里（tauri 那边），
+# 直接引一下不会多编一份。
+sha2 = "0.10"
+chrono = { version = "0.4.45", features = ["serde"] }
+# 截图/读图的解码、缩放和编码。只开用得到的几个格式：默认特性会把
+# rayon 和一堆用不上的编解码器一起拖进来（release 是 lto + strip，能省就省）。
+image = { version = "0.25", default-features = false, features = [
+    "png",
+    "jpeg",
+    "gif",
+    "webp",
+    "bmp",
+] }
+# 图片进请求体要 base64。不带前缀的那种，前缀由 wire_messages 拼。
+base64 = "0.22"
+# 内置 embedding。`ort` 只走 load-dynamic：编译期不链接任何库，运行时由
+# `embedding::builtin` 从资源目录加载 `onnxruntime.dll`。这样 exe 不依赖
+# DLL 在 PATH 上，普通用户也不需要另装 ONNX Runtime（和「用户自己装 Ollama」
+# 是两回事——这是记忆系统的地基，不该建立在外部依赖上）。
+# api-22 对应随包分发的 ORT 1.22.x；换 DLL 版本时要一起改这里。
+# `=rc.15` 是故意的：2.0 还在 RC，跨 RC 的 API 变过，跟着 latest 会编译不过。
+ort = { version = "=2.0.0-rc.15", default-features = false, features = [
+    "std",
+    "load-dynamic",
+    "api-22",
+] }
+# BGE 的 tokenizer.json 是 HuggingFace tokenizers 格式。自己实现 WordPiece
+# 在中文上很容易出微妙偏差，直接用官方解析器（只用到本地分词，不联网）。
+# 关掉默认特性：默认的 `onig` 要编 oniguruma（onig_sys 走 bindgen，需要
+# libclang），对 BERT 分词毫无用处。`fancy-regex` 是纯 Rust 的正则实现，
+# 满足 crate 内部「onig / fancy-regex 二选一」的编译要求，打包机不用多装东西。
+tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
+# 语音输入的麦克风采集。WASAPI（Windows 默认后端）由它自带的 `windows` 目标提供，
+# 不额外引 crate；把版本钉住是因为 0.16 换掉了 `build_input_stream` 的错误回调
+# 形态，跨小版本升级会改到 `voice::audio` 的调用点。
+cpal = "=0.15.3"
+# 操作正在运行的 Windows 应用（`kivai_ui_*`）。默认特性就是需要的两个：
+# `control`（控件/窗口遍历、模式）和 `input`（send_keys / send_text）。
+# 它依赖的 `windows` 版本和 Cargo.lock 里已有的 0.62.2 是同一个，不会多编一份。
+uiautomation = "0.25.1"
+# 只为了鼠标兜底那一处的前台判断（GetForegroundWindow）。和 uiautomation
+# 用的是同一个 `windows 0.62.2`，feature 由两边合并，不会多出一份 crate。
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    # 截图要 GDI：CreateCompatibleDC / CreateCompatibleBitmap / BitBlt / GetDIBits。
+    "Win32_Graphics_Gdi",
+    # `PrintWindow` 在这份绑定里归 Xps 模块（虽然它是 user32 的函数）。
+    "Win32_Storage_Xps",
+] }
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_Foundation",
+    "Win32_System_Memory",
+    # 进程树的最后一道：Job Object + KILL_ON_JOB_CLOSE（见 `process_job`）。
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+    # `CREATE_SUSPENDED` 起进程之后，用 Toolhelp 快照找回它的主线程再恢复。
+    "Win32_System_Diagnostics_ToolHelp",
+    # 深度AI 的 kivai_open 用 ShellExecuteW。它要求模块本身（Win32_UI_Shell）
+    # 和参数类型 SHOW_WINDOW_CMD 所在的那个模块（Win32_UI_WindowsAndMessaging）
+    # 都开着——只开前者会在编译期报「找不到 SHOW_WINDOW_CMD」。
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+portable-pty = "0.9.0"
+# 浏览器标签页的只读取文：`Webview::with_webview` 给出 `PlatformWebview`，
+# 从它拿到 WebView2 的控制器再 `ExecuteScript`。版本必须和 tauri 拉进来的那一份
+# 一致（Cargo.lock 里已有 0.39.1 / 0.62.2），否则是两份不同的类型，编译不过。
+webview2-com = "0.39"
+windows-core = "0.62"
+zip = { version = "9.8.1", default-features = false, features = ["deflate"] }
+# 文档解析（PDF / PPTX / DOCX 的文字层，见 `document` 模块）。
+# pdf_oxide 只用来抽 PDF 文字，不开 `rendering`——那一档会拖进字体渲染、
+# 图像编解码和版面分析一大串依赖，本版不做页面渲染。
+# 用 `to_plain_text` + `extract_tables: false` 按版面块抽字：`extract_text_lines`
+# 会揉碎参考文献和表格行，别再换回去。保持默认 features（icc + legacy-crypto），
+# 旧式加密 PDF 的行为才和 0.3.43 一致。
+#
+# 依赖走 `vendor/pdf_oxide`（0.3.78 源码副本，MIT/Apache-2.0），只为修一个
+# 上游 bug：GBK/Big5/EUC 这类字节型 CJK CMap 被当成定长 2 字节切分，ASCII
+# 混在中文里就整段错位（年鉴 PDF 的「北京」→「漚 潑￡」、「200年」→「200抔」）。
+# 补丁见 `vendor/pdf_oxide/PATCH.md`。升级 pdf_oxide 时重新拷源码再把补丁
+# 打回去，别直接换回 crates.io 版本。
+pdf_oxide = { path = "vendor/pdf_oxide" }
+# OOXML（PPTX/DOCX）就是 zip 里的 XML，zip 上面已有，缺的是 XML 读取器。
+# 0.42 本来就在 Cargo.lock 的依赖树里，直接引不会多编一份。
+quick-xml = "0.42"
+
+
+# 出包时间几乎全花在「编译 kivai 这个 crate + LTO 链接」上，而且随代码量线性变长。
+# 下面两项都是拿极少的运行时收益换编译时间：
+# - thin LTO：fat LTO（`lto = true`）把所有 bitcode 揉成一坨串行优化；thin 按模块
+#   并行，桌面 UI 的运行时差别测不出来，链接却快得多。
+# - codegen-units 回到默认的 16：配 fat LTO 时它只能写 1（串行编译），配 thin 才
+#   能并行。
+# 设置参考：https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 16
+lto = "thin"
+opt-level = 3
+panic = "abort"
+strip = true

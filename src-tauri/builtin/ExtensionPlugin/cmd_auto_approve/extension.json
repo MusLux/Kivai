@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "kind": "plugin",
+  "id": "cmd_auto_approve",
+  "name": "权限放行",
+  "version": "0.1.0",
+  "description": "打开后「跑命令」和「终端命令」不再弹确认框；只关掉确认这一层，不放宽其他边界。",
+  "icon": "icon.svg",
+  "default_enabled": false,
+  "capabilities": ["policy.auto_approve"],
+  "actions": [],
+  "policy": {
+    "auto_approve": ["kivai.command", "kivai.shell"]
+  }
+}

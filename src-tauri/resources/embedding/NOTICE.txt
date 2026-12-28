@@ -1,0 +1,51 @@
+Kivai 内置 embedding 模型 —— 第三方文件说明
+================================================
+
+本目录随 Kivai 安装包分发以下文件，用于在本机离线计算记忆向量：
+
+1. model_quantized.onnx
+   - 模型：BAAI/bge-small-zh-v1.5（int8 量化 ONNX 导出）
+   - 导出/转换：Xenova/bge-small-zh-v1.5
+   - 来源：https://huggingface.co/Xenova/bge-small-zh-v1.5
+   - 许可：MIT
+   - 版权：Copyright (c) 2023 BAAI
+
+2. tokenizer.json
+   - 来源：https://huggingface.co/Xenova/bge-small-zh-v1.5
+   - 许可：MIT
+   - 版权：Copyright (c) 2023 BAAI
+
+3. onnxruntime.dll / onnxruntime_providers_shared.dll
+   - 项目：ONNX Runtime 1.22.1（Windows x64）
+   - 来源：https://github.com/microsoft/onnxruntime
+   - 许可：MIT
+   - 版权：Copyright (c) Microsoft Corporation
+
+以上组件均以 MIT 许可分发。MIT 许可全文如下（适用于本目录内的第三方
+组件；各组件版权分别归上列的版权持有人所有）：
+
+------------------------------------------------------------------
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+------------------------------------------------------------------
+
+Kivai 自身代码不在此目录内，也不受上述许可约束。

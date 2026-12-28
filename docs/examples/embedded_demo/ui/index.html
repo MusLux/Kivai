@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>内嵌示例</title>
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <main class="card">
+      <h1>内嵌示例</h1>
+      <p class="hint">
+        这个扩展声明了 <code>ui.host = "embedded"</code>，双击卡片会切到主区域，
+        不会开独立窗口。切回对话后它继续在后台运行。
+      </p>
+
+      <p class="tick">
+        后台计时：<strong id="tick">0</strong> 秒
+      </p>
+
+      <div class="row">
+        <button id="storage-set" type="button">写入存储</button>
+        <button id="storage-get" type="button">读取存储</button>
+      </div>
+      <div class="row">
+        <button id="title-tick" type="button">标题带上计时</button>
+        <button id="title-reset" type="button">恢复标题</button>
+      </div>
+      <div class="row">
+        <button id="read-note" type="button">读取笔记（免确认）</button>
+      </div>
+
+      <label class="field">
+        <span>写入内容</span>
+        <textarea id="text" rows="3">来自内嵌示例</textarea>
+      </label>
+      <div class="row">
+        <button id="write-note" type="button">写入笔记（要确认）</button>
+        <button id="close" class="danger" type="button">关闭这个工具进程</button>
+      </div>
+
+      <p id="log" class="log" role="status">就绪。</p>
+    </main>
+    <script src="./app.js"></script>
+  </body>
+</html>

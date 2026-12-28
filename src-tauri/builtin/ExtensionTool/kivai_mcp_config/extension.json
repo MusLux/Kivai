@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "kind": "tool",
+  "id": "kivai_mcp_config",
+  "name": "MCP 配置",
+  "version": "0.2.0",
+  "description": "管理远端 HTTP MCP 服务器：添加、编辑、测试、删除，每台可单独启停；配置写在 mcp.json（明文）。",
+  "icon": "icon.svg",
+  "default_enabled": false,
+  "capabilities": ["mcp.manage"],
+  "ui": {
+    "mode": "html",
+    "host": "embedded",
+    "entry": "ui/index.html",
+    "title": "MCP 配置",
+    "width": 960,
+    "height": 700,
+    "min_width": 720,
+    "min_height": 520
+  },
+  "actions": []
+}

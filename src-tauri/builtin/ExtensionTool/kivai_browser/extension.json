@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "kind": "tool",
+  "id": "kivai_browser",
+  "name": "浏览器",
+  "version": "0.1.0",
+  "description": "只由你亲手操作的浏览器，网页嵌在主界面；模型不能驱动，只有你让它看时才读当前页。",
+  "icon": "icon.svg",
+  "default_enabled": true,
+  "capabilities": [],
+  "ui": {
+    "mode": "browser",
+    "host": "embedded",
+    "title": "浏览器",
+    "width": 900,
+    "height": 640,
+    "min_width": 420,
+    "min_height": 280
+  },
+  "actions": []
+}

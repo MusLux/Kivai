@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kivai（开元）</title>
+    <script>
+      // 首帧之前定主题：新装默认跟随系统，不能先在硬编码的某一档上闪一下。
+      // 设置页存的是模式（dark / light / system），这里只算实际该用哪一档。
+      (() => {
+        let mode = null;
+        try {
+          mode = localStorage.getItem("kivai.theme");
+        } catch {
+          // 读不到就按跟随系统处理。
+        }
+        const dark =
+          mode === "dark" ||
+          (mode !== "light" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+      })();
+    </script>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

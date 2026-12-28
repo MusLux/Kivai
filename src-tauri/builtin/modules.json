@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "tools": [
+    {
+      "id": "general",
+      "name": "通用",
+      "packages": ["kivai_terminal", "kivai_browser","kivai_appearance"]
+    },
+    {
+      "id": "mcp",
+      "name": "MCP",
+      "packages": ["kivai_mcp_config"]
+    }
+  ],
+  "plugins": [
+    {
+      "id": "mcp",
+      "name": "MCP",
+      "packages": ["kivai_agent_relay"]
+    },
+    {
+      "id": "approve",
+      "name": "安全与权限",
+      "packages": ["cmd_auto_approve"]
+    }
+  ]
+}

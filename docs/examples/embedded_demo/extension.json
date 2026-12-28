@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "kind": "tool",
+  "id": "embedded_demo",
+  "name": "内嵌示例",
+  "version": "1.0.0",
+  "description": "演示主窗口内嵌工具：桥、存储、标题、关闭、动作确认。仅供开发验证，不随安装包发布。",
+  "icon": "",
+  "ui": {
+    "mode": "html",
+    "host": "embedded",
+    "entry": "ui/index.html",
+    "title": "内嵌示例"
+  },
+  "actions": [
+    {
+      "id": "read_note",
+      "title": "读取笔记",
+      "description": "读取工作目录下 notes/embedded-demo.md；文件不存在会报错。用于验证只读动作免确认。",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "exec": {
+        "kind": "file_read",
+        "path": "notes/embedded-demo.md",
+        "max_bytes": 65536
+      }
+    },
+    {
+      "id": "write_note",
+      "title": "写入笔记",
+      "description": "把一段文本写进 notes/embedded-demo.md，用于验证内嵌界面的写动作确认框。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string", "maxLength": 4096 }
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      },
+      "exec": {
+        "kind": "file_write",
+        "path": "notes/embedded-demo.md",
+        "content": "${text}",
+        "create_dirs": true
+      },
+      "requires_window": true
+    }
+  ]
+}
